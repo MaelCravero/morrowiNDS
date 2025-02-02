@@ -1,0 +1,13 @@
+build
+*.nds
+compile_commands.json
+.cache
+
+# Morrowind original data: do not push!
+*.esm
+*.bsa
+*.nif
+*.dds
+
+# Assets taken from .bsa, not to be pushed either
+assets/*
