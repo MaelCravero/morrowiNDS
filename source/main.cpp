@@ -187,7 +187,7 @@ int main(int argc, char *argv[]) {
 
     // Imperial Prison Ship: nb 20793 / offset 0x3b480ad
 
-    // morrowind_esm->fillROIndex();
+    morrowind_esm->fillROIndex();
     // auto skill2 = morrowind_esm->getRecord(2063);
     // skill 2062 -> 0x2906c
     // skill 2063 -> 0x29127
@@ -195,10 +195,13 @@ int main(int argc, char *argv[]) {
     auto tes3 = morrowind_esm->getRecordAtOffset(0);
     auto skill = morrowind_esm->getRecordAtOffset(0x2906c);
     auto skill2 = morrowind_esm->getRecordAtOffset(0x29127);
-    
+
     char s[32] = {0};
 
-    ship->dump();
+    // ship->dump();
+
+    auto wood_cup = morrowind_esm->getRecordByName("misc_com_wood_cup_01");
+    wood_cup->dump();
 
     while (1) {
         // processKey(&p, 0);

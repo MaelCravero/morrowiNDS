@@ -69,7 +69,7 @@ namespace CELL {
             DUMP_FIELD("Rot_z: %f", rot_z);
         }
     };
-    
+
     /// Reference ID
     using FRMR = SimpleField<uint32_t>;
 
@@ -91,7 +91,7 @@ namespace CELL {
 
     /// Reference's scale, if applicable and not 1.0
     using XSCL = SimpleField<float>;
-    
+
     inline void dump(const ESMRecord *r) {
         assert(r->name == "CELL");
 

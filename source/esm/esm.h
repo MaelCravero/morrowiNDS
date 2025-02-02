@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "memory.h"
 
@@ -114,6 +115,9 @@ class ESM {
     // Record offset index.
     long ROIndex[NB_RECORDS];
 
+    // Record name index.
+    std::unordered_map<std::string, long> RecordNameToOffset;
+
   public:
     ESM() = delete;
     ESM(const ESM &) = delete;
@@ -124,4 +128,5 @@ class ESM {
 
     uptr<ESMRecord> getRecord(unsigned idx);
     uptr<ESMRecord> getRecordAtOffset(unsigned offset);
+    uptr<ESMRecord> getRecordByName(const std::string &name);
 };

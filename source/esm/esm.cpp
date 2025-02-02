@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "esm/cell.h"
+#include "esm/misc.h"
 #include "esm/skil.h"
 #include "esm/tes3.h"
 
@@ -26,6 +27,8 @@ void ESMRecord::dump() const {
         TES3::dump(this);
     else if (name == "CELL")
         CELL::dump(this);
+    else if (name == "MISC")
+        MISC::dump(this);
     else if (name == "SKIL")
         SKIL::dump(this);
     else
@@ -65,8 +68,22 @@ void ESM::fillROIndex() {
         // char name[5] = {r.name[0], r.name[1], r.name[2], r.name[3], 0};
         snprintf(s, 32, "%5d/%d (%s)", idx, NB_RECORDS, r.name.str().c_str());
         nf::write_text(6, s);
+
+        char buffer[100] = {0};
+        unsigned to_read = r.size > 100 ? 100 : r.size;
+        read = fread(buffer, sizeof(char), to_read, f);
+        assert(read == to_read);
+        fseek(f, r.size - to_read, SEEK_CUR);
+
+        if (reinterpret_cast<ESMSubRecord *>(buffer)->name == "NAME") {
+            const char *str = buffer + sizeof(ESMSubRecord);
+            std::string name(str);
+
+            if (!name.empty())
+                RecordNameToOffset[name] = ROIndex[idx];
+        }
+
         idx++;
-        fseek(f, r.size, SEEK_CUR);
     } while (ftell(f) < fsize);
 
     snprintf(s, 32, "%d records found", idx);
@@ -100,4 +117,8 @@ uptr<ESMRecord> ESM::getRecordAtOffset(unsigned offset) {
     assert(read == r->size);
 
     return uptr<ESMRecord>(r);
+}
+
+uptr<ESMRecord> ESM::getRecordByName(const std::string &name) {
+    return getRecordAtOffset(RecordNameToOffset[name]);
 }
