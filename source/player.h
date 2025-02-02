@@ -11,5 +11,3 @@ typedef struct {
 // void initPlayer(Player* p);
 
 void writeDebugInfo(Player* p, touchPosition t);
-
-void processKey(Player* p, uint32_t key);

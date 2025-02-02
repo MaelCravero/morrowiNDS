@@ -24,17 +24,3 @@ void writeDebugInfo(Player *p, touchPosition t) {
   NF_UpdateTextLayers();
   free(s);
 }
-
-void processKey(Player *p, uint32_t key) {
-  // All movement depends on the camera.
-
-  int32_t dir[3] = {p->Camera->to[0] - p->Camera->from[0],
-                    p->Camera->to[1] - p->Camera->from[1],
-                    p->Camera->to[2] - p->Camera->from[2]};
-
-  int32_t norm = swiSqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-
-  dir[0] /= norm;
-  dir[1] /= norm;
-  dir[2] /= norm;
-}

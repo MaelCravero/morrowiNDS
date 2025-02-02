@@ -5,8 +5,9 @@
 #include <filesystem.h>
 #include <nds.h>
 #include <NEMain.h>
-#include <nf_lib.h>
+#include <iostream>
 
+#include "nf.h"
 #include "NECamera.h"
 #include "NEPolygon.h"
 #include "nds/touch.h"
@@ -22,11 +23,11 @@ typedef struct {
 
 void Draw3DScene(void *arg)
 {
-    SceneData *Scene = arg;
+    SceneData *Scene = (SceneData*) arg;
 
     NE_CameraUse(Scene->Camera);
 
-    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, 0);
+    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum) 0);
     NE_ModelDraw(Scene->Model);
 }
 
@@ -194,9 +195,12 @@ int main(int argc, char *argv[])
 
     consoleDebugInit(DebugDevice_NOCASH);
 
-    checkESM("Morrowind.esm");
+    // checkESM("Morrowind.esm");
+    ESM morrowind_esm("Morrowind.esm");
 
-    
+    morrowind_esm.fillROIndex();
+    nf::write_text(10, morrowind_esm.getRecord(20793)->get_cell_name());
+   
     while (1)
     {
         // processKey(&p, 0);
