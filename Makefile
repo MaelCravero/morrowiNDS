@@ -29,7 +29,7 @@ SDIMAGE		:= image.bin
 # -----------------
 
 SOURCEDIRS	:= source
-INCLUDEDIRS	:=
+INCLUDEDIRS	:= source
 GFXDIRS		:=
 BINDIRS		:=
 AUDIODIRS	:=

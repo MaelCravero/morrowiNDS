@@ -2,17 +2,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <filesystem.h>
-#include <nds.h>
 #include <NEMain.h>
+#include <filesystem.h>
 #include <iostream>
+#include <nds.h>
 
-#include "nf.h"
 #include "NECamera.h"
 #include "NEPolygon.h"
+#include "esm/esm.h"
 #include "nds/touch.h"
+#include "nf.h"
 #include "player.h"
-#include "esm.h"
 
 typedef struct {
     NE_Camera *Camera;
@@ -21,24 +21,21 @@ typedef struct {
     NE_Material *Material;
 } SceneData;
 
-void Draw3DScene(void *arg)
-{
-    SceneData *Scene = (SceneData*) arg;
+void Draw3DScene(void *arg) {
+    SceneData *Scene = (SceneData *)arg;
 
     NE_CameraUse(Scene->Camera);
 
-    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum) 0);
+    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum)0);
     NE_ModelDraw(Scene->Model);
 }
 
-void WaitLoop(void)
-{
+void WaitLoop(void) {
     while (1)
         swiWaitForVBlank();
 }
 
-void LoadAndSetupGraphics3D(SceneData *Scene)
-{
+void LoadAndSetupGraphics3D(SceneData *Scene) {
     // When using nflib for the 2D sub screen engine, banks C and H are used for
     // backgrounds and banks D and I are used for sprites. Nitro Engine only
     // uses bank E for palettes, so the only thing we need to do is to tell
@@ -57,8 +54,7 @@ void LoadAndSetupGraphics3D(SceneData *Scene)
 
     // Load assets from the filesystem
 
-    if (NE_ModelLoadStaticMeshFAT(Scene->Model, "redguard.bin") == 0)
-    {
+    if (NE_ModelLoadStaticMeshFAT(Scene->Model, "redguard.bin") == 0) {
         consoleDemoInit();
         printf("Couldn't load model...");
         WaitLoop();
@@ -72,8 +68,7 @@ void LoadAndSetupGraphics3D(SceneData *Scene)
     // }
 
     if (NE_MaterialTexLoadFAT(Scene->Material, NE_A1RGB5, 256, 128,
-                              NE_TEXGEN_TEXCOORD, "redguard.img.bin") == 0)
-    {
+                              NE_TEXGEN_TEXCOORD, "redguard.img.bin") == 0) {
         consoleDemoInit();
         printf("Couldn't load texture...");
         WaitLoop();
@@ -93,14 +88,10 @@ void LoadAndSetupGraphics3D(SceneData *Scene)
     NE_ClearColorSet(NE_Black, 31, 63);
 
     // Setup camera
-    NE_CameraSet(Scene->Camera,
-                 6, 3, -4,
-                 0, 3, 0,
-                 0, 1, 0);
+    NE_CameraSet(Scene->Camera, 6, 3, -4, 0, 3, 0, 0, 1, 0);
 }
 
-void LoadAndSetupGraphics2D(void)
-{
+void LoadAndSetupGraphics2D(void) {
     // Initialize sub 2D engine
     NF_Set2D(1, 0);
 
@@ -140,22 +131,19 @@ void LoadAndSetupGraphics2D(void)
     NF_CreateTextLayer(1, 0, 0, "normal");
 }
 
-int main(int argc, char *argv[])
-{
-    SceneData Scene = { 0 };
+int main(int argc, char *argv[]) {
+    SceneData Scene = {0};
 
     // Initialize nitroFS before doing anything else
     NF_Set2D(0, 0);
     NF_Set2D(1, 0);
     consoleDemoInit();
     printf("Starting nitroFS...\n");
-    if (!nitroFSInit(NULL))
-    {
+    if (!nitroFSInit(NULL)) {
         printf("Failed to start nitroFS\n");
         printf("Press START to exit\n");
 
-        while (1)
-        {
+        while (1) {
             swiWaitForVBlank();
             scanKeys();
             if (keysHeld() & KEY_START)
@@ -188,32 +176,42 @@ int main(int argc, char *argv[])
     int bg_x[4] = {0, 0, 0};
 
     // Print instructions for the user
-    Player p = {.Camera=Scene.Camera};
+    Player p = {.Camera = Scene.Camera};
 
     touchPosition touch;
     touchPosition refPos;
 
     consoleDebugInit(DebugDevice_NOCASH);
 
-    // checkESM("Morrowind.esm");
-    ESM morrowind_esm("Morrowind.esm");
+    auto morrowind_esm = std::make_unique<ESM>("Morrowind.esm");
 
-    morrowind_esm.fillROIndex();
-    nf::write_text(10, morrowind_esm.getRecord(20793)->get_cell_name());
-   
-    while (1)
-    {
+    // Imperial Prison Ship: nb 20793 / offset 0x3b480ad
+
+    // morrowind_esm->fillROIndex();
+    // auto skill2 = morrowind_esm->getRecord(2063);
+    // skill 2062 -> 0x2906c
+    // skill 2063 -> 0x29127
+    auto ship = morrowind_esm->getRecordAtOffset(0x3b480ad);
+    auto tes3 = morrowind_esm->getRecordAtOffset(0);
+    auto skill = morrowind_esm->getRecordAtOffset(0x2906c);
+    auto skill2 = morrowind_esm->getRecordAtOffset(0x29127);
+    
+    char s[32] = {0};
+
+    ship->dump();
+
+    while (1) {
         // processKey(&p, 0);
         writeDebugInfo(&p, touch);
-    
+
         NE_WaitForVBL(NE_UPDATE_ANIMATIONS);
 
         // At this point we are in the vertical blank period. This is where 2D
         // elements have to be updated to avoid flickering.
 
         // Update the scroll of the backgrounds
-        for (int n = 0; n < 3; n ++)
-                NF_ScrollBg(1, n + 1, bg_x[n], 0);
+        for (int n = 0; n < 3; n++)
+            NF_ScrollBg(1, n + 1, bg_x[n], 0);
 
         // Copy shadow OAM copy to the OAM of the 2D sub engine
         oamUpdate(&oamSub);
@@ -245,16 +243,14 @@ int main(int argc, char *argv[])
         if (keys & KEY_DOWN)
             NE_CameraMoveFree(Scene.Camera, -0.05, 0, 0);
 
-        if (keys & KEY_L)
-        {
+        if (keys & KEY_L) {
             NE_CameraRotateFree(Scene.Camera, 0, -3, 0);
             // bg_x[0] -= 2;
             // if (bg_x[0] < 0)
             //     bg_x[0] = 0;
         }
 
-        if (keys & KEY_R)
-        {
+        if (keys & KEY_R) {
             NE_CameraRotateFree(Scene.Camera, 0, 3, 0);
             // bg_x[0] += 2;
             // if (bg_x[0] > 1152)
@@ -267,8 +263,7 @@ int main(int argc, char *argv[])
 
         // Move sprite
         pj_x += pj_speed;
-        if ((pj_x < 0) || (pj_x > 191))
-        {
+        if ((pj_x < 0) || (pj_x > 191)) {
             pj_speed = -pj_speed;
             if (pj_speed > 0)
                 NF_HflipSprite(1, 0, false);
@@ -279,8 +274,7 @@ int main(int argc, char *argv[])
 
         // Animate sprite
         pj_anim_ticks++;
-        if (pj_anim_ticks > 5)
-        {
+        if (pj_anim_ticks > 5) {
             pj_anim_ticks = 0;
             pj_frame++;
             if (pj_frame > 11)

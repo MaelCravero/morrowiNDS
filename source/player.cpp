@@ -5,7 +5,6 @@
 #include <stdlib.h>
 
 #include "utils.h"
-#include "esm.h"
 
 void writeDebugInfo(Player *p, touchPosition t) {   
   char* s = (char*) malloc(32);
