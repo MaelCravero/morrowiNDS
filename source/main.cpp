@@ -17,11 +17,14 @@
 #include "model.h"
 #include "nds/touch.h"
 #include "nf.h"
+#include "nif.h"
 #include "player.h"
 
 struct SceneData {
     NE_Camera *Camera;
-    std::unique_ptr<Model> model;
+    // std::unique_ptr<Model> model;
+    std::vector<std::unique_ptr<Model>> models;
+    std::vector<NE_Model *> Models;
     // NE_Animation *Animation;
     NE_Material *Material;
 };
@@ -33,7 +36,10 @@ void Draw3DScene(void *arg) {
 
     NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum)0);
     // NE_ModelDraw(Scene->Model);
-    Scene->model->draw();
+    // Scene->model->draw();
+    for (const auto &m : Scene->models) {
+        m->draw();
+    }
 }
 
 void WaitLoop(void) {
@@ -51,8 +57,10 @@ void LoadAndSetupGraphics3D(SceneData *Scene) {
     NE_TextureSystemReset(0, 0, NE_VRAM_AB);
 
     // Create objects
+    // Scene->model = std::make_unique<Model>();
+    // Scene->model->setMesh("meshes/Tri_B_N_Redguard_F_Head_01");
+    // Scene->model->setTexture("redguard.img.bin", 256, 128);
 
-    Scene->model = std::make_unique<Model>();
     // Scene->Model = NE_ModelCreate(NE_Animated);
     // Scene->Model;
     Scene->Camera = NE_CameraCreate();
@@ -68,8 +76,6 @@ void LoadAndSetupGraphics3D(SceneData *Scene) {
     //     printf("Couldn't load model...");
     //     WaitLoop();
     // }
-    Scene->model->setMesh("meshes/Tri_B_N_Redguard_F_Head_01");
-    Scene->model->setTexture("redguard.img.bin", 256, 128);
 
     // if (NE_AnimationLoadFAT(Scene->Animation, "robot_wave.dsa") == 0)
     // {
@@ -140,6 +146,12 @@ void LoadAndSetupGraphics2D(void) {
 
     // Create text layer
     NF_CreateTextLayer(1, 0, 0, "normal");
+}
+
+void f(SceneData &scene) {
+    // Nif nif("meshes/b\\b_n_redguard_f_head_01.nif");
+    Nif nif("meshes/w\\w_art_cleaverstfelms.nif");
+    scene.models = nif.import();
 }
 
 int main(int argc, char *argv[]) {
@@ -213,6 +225,7 @@ int main(int argc, char *argv[]) {
 
     auto wood_cup = morrowind_esm->getRecordByName("misc_com_wood_cup_01");
     wood_cup->dump();
+    f(Scene);
 
     while (1) {
         // processKey(&p, 0);

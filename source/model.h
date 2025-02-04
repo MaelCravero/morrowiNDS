@@ -18,7 +18,7 @@ struct Model {
     void setPos(float x, float y, float z);
     void setRot(float x, float y, float z);
 
-    float scale = 10.0;
+    float scale = 1.0;
     NE_Model *model;
     std::unique_ptr<Texture> t;
 };
