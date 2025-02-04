@@ -14,6 +14,7 @@
 #include "esm/cell.h"
 #include "esm/misc.h"
 #include "esm/skil.h"
+#include "esm/stat.h"
 #include "esm/tes3.h"
 
 void ESMSubRecord::dump() const {
@@ -31,6 +32,8 @@ void ESMRecord::dump() const {
         MISC::dump(this);
     else if (name == "SKIL")
         SKIL::dump(this);
+    else if (name == "STAT")
+        STAT::dump(this);
     else
         assert(false && "Unimplemented");
 }
