@@ -1,6 +1,7 @@
-#include <stdbool.h>
+#include <memory>
 #include <stdio.h>
 #include <stdlib.h>
+#include <vector>
 
 #include <NEMain.h>
 #include <filesystem.h>
@@ -9,17 +10,21 @@
 
 #include "NECamera.h"
 #include "NEPolygon.h"
+#include "esm/cell.h"
 #include "esm/esm.h"
+#include "esm/misc.h"
+#include "esm/stat.h"
+#include "model.h"
 #include "nds/touch.h"
 #include "nf.h"
 #include "player.h"
 
-typedef struct {
+struct SceneData {
     NE_Camera *Camera;
-    NE_Model *Model;
+    std::unique_ptr<Model> model;
     // NE_Animation *Animation;
     NE_Material *Material;
-} SceneData;
+};
 
 void Draw3DScene(void *arg) {
     SceneData *Scene = (SceneData *)arg;
@@ -27,7 +32,8 @@ void Draw3DScene(void *arg) {
     NE_CameraUse(Scene->Camera);
 
     NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum)0);
-    NE_ModelDraw(Scene->Model);
+    // NE_ModelDraw(Scene->Model);
+    Scene->model->draw();
 }
 
 void WaitLoop(void) {
@@ -46,19 +52,24 @@ void LoadAndSetupGraphics3D(SceneData *Scene) {
 
     // Create objects
 
+    Scene->model = std::make_unique<Model>();
     // Scene->Model = NE_ModelCreate(NE_Animated);
-    Scene->Model = NE_ModelCreate(NE_Static);
+    // Scene->Model;
     Scene->Camera = NE_CameraCreate();
     Scene->Material = NE_MaterialCreate();
     // Scene->Animation = NE_AnimationCreate();
 
     // Load assets from the filesystem
 
-    if (NE_ModelLoadStaticMeshFAT(Scene->Model, "redguard.bin") == 0) {
-        consoleDemoInit();
-        printf("Couldn't load model...");
-        WaitLoop();
-    }
+    // if (NE_ModelLoadStaticMeshFAT(Scene->Model,
+    //                               "meshes/Tri_B_N_Redguard_F_Head_01") == 0)
+    //                               {
+    //     consoleDemoInit();
+    //     printf("Couldn't load model...");
+    //     WaitLoop();
+    // }
+    Scene->model->setMesh("meshes/Tri_B_N_Redguard_F_Head_01");
+    Scene->model->setTexture("redguard.img.bin", 256, 128);
 
     // if (NE_AnimationLoadFAT(Scene->Animation, "robot_wave.dsa") == 0)
     // {
@@ -67,15 +78,15 @@ void LoadAndSetupGraphics3D(SceneData *Scene) {
     //     WaitLoop();
     // }
 
-    if (NE_MaterialTexLoadFAT(Scene->Material, NE_A1RGB5, 256, 128,
-                              NE_TEXGEN_TEXCOORD, "redguard.img.bin") == 0) {
-        consoleDemoInit();
-        printf("Couldn't load texture...");
-        WaitLoop();
-    }
+    // if (NE_MaterialTexLoadFAT(Scene->Material, NE_A1RGB5, 256, 128,
+    //                           NE_TEXGEN_TEXCOORD, "redguard.img.bin") == 0) {
+    //     consoleDemoInit();
+    //     printf("Couldn't load texture...");
+    //     WaitLoop();
+    // }
 
     // Assign material to the model
-    NE_ModelSetMaterial(Scene->Model, Scene->Material);
+    // NE_ModelSetMaterial(Scene->Model, Scene->Material);
 
     // Assign animation to the model and start it
     // NE_ModelSetAnimation(Scene->Model, Scene->Animation);
@@ -132,7 +143,7 @@ void LoadAndSetupGraphics2D(void) {
 }
 
 int main(int argc, char *argv[]) {
-    SceneData Scene = {0};
+    SceneData Scene;
 
     // Initialize nitroFS before doing anything else
     NF_Set2D(0, 0);
