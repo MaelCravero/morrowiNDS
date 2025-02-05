@@ -9,5 +9,10 @@ compile_commands.json
 *.nif
 *.dds
 
+# Converted morrowind assets
+nitrofiles/meshes/*
+nitrofiles/textures/*
+*.bin
+
 # Assets taken from .bsa, not to be pushed either
 assets/*

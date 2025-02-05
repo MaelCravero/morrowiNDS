@@ -8,6 +8,70 @@ import subprocess
 
 MODIFIER_NAME = "DecimateMod"
 
+
+class NifConvertor:
+    def __init__(self, output_dir):
+        self.debug = False
+        self.output_dir = output_dir
+        self.textures_dir = os.path.join(output_dir, "textures")
+
+        if not os.path.exists(self.textures_dir):
+            os.makedirs(self.textures_dir)
+
+    def downscale_factor(self, nif_file):
+        if "head" in nif_file:
+            return 2
+
+        if "i\\" in nif_file:
+            return 8
+
+        return 4
+
+    def convert_texture(self, nif_file, texture_name):
+        tx_input = os.path.join("assets/textures", texture_name + ".dds")
+
+        # Get texture dims
+        res = subprocess.run(
+            ["convert", tx_input, "-print", "%w %h\n", "/dev/null"],
+            capture_output=True, check=True
+        )
+
+        dims = res.stdout.decode().split(" ")
+        assert (len(dims) == 2)
+
+        target_size = int(dims[0]) / self.downscale_factor(nif_file)
+
+        # Convert to PNG and resize.
+        tx_convert = os.path.join(self.output_dir, "convert.png")
+        res = subprocess.run(
+            ["convert", tx_input, "-resize", str(target_size),
+                "-print", "%w %h\n", tx_convert],
+            capture_output=True, check=True
+        )
+
+        new_dims = res.stdout.decode().split(" ")
+
+        # Copy the texture for manual checks
+        if self.debug:
+            tx_png = os.path.join(self.textures_dir, texture_name + ".png")
+            res = subprocess.run(
+                ["convert", tx_input, "-resize", "64", tx_png],
+                capture_output=True
+            )
+
+        # Convert to DS format.
+        tx_output = os.path.join(self.textures_dir, texture_name)
+        res = subprocess.run(["/opt/blocksds/core/tools/grit/grit",
+                              tx_convert,
+                              "-ftb", "-fh!", "-W1", "-o" + tx_output])
+
+        # Remove temporary conversion file
+        if not self.debug:
+            os.unlink(tx_convert)
+
+        return new_dims
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Convert to OBJ")
     parser.add_argument(
@@ -28,19 +92,17 @@ if __name__ == "__main__":
     args = parser.parse_args(argv)
 
     input_path = args.input_path
-    output_dir = args.output_dir
+    meshes_dir = os.path.join(args.output_dir, "meshes")
 
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
+    convertor = NifConvertor(args.output_dir)
+
+    if not os.path.exists(meshes_dir):
+        os.makedirs(meshes_dir)
 
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
     bpy.ops.import_scene.mw(filepath=input_path)
-    # bpy.ops.import_scene.nif(filepath=input_path)
-    # bpy.ops.import_scene.nif(
-    #     # scale_correction=0.0005,
-    #     filepath=input_path)
 
     selection = bpy.context.selected_objects
 
@@ -53,7 +115,8 @@ if __name__ == "__main__":
 
     # bpy.ops.export_scene.obj(filepath=output_path)
 
-    metadata = os.path.join(output_dir, os.path.basename(input_path))
+    input_file = os.path.basename(input_path)
+    metadata = os.path.join(meshes_dir, input_file)
 
     scale = 5.0
 
@@ -71,25 +134,33 @@ if __name__ == "__main__":
                 continue
 
             print(f"Exporting {obj.name}")
-            obj_path = os.path.join(output_dir, name + ".obj")
-            # bpy.ops.export_mesh.obj(filepath=path)
+            obj_path = os.path.join(meshes_dir, name + ".obj")
             bpy.ops.export_scene.obj(filepath=obj_path, use_selection=True)
-            obj.select_set(False)
 
-            metadata_file.write(name)
-            metadata_file.write('\n')
+            material = obj.material_slots[0].name
+            texture = bpy.data.materials[material].mw.texture_slots[0]
+
+            texture_name = texture.texture_node.image.name[:-4].lower()
+
+            metadata_file.write(f'"{name}"\n')
+            metadata_file.write(f'"{texture_name}.img.bin"\n')
+
+            new_dims = convertor.convert_texture(input_file, texture_name)
+            metadata_file.write(f"{new_dims[0]} {new_dims[1]}")
 
             # Convert obj to DS Display List
-            dsm_path = os.path.join(output_dir, name)
+            dsm_path = os.path.join(meshes_dir, name)
 
-            res = subprocess.run(["python3",
-                                  "/opt/blocksds/external/nitro-engine/tools/obj2dl/obj2dl.py",
-                                  "--input",
-                                  obj_path,
-                                  "--output", dsm_path, "--texture", "256", "128"],
-                                 check=False)
+            res = subprocess.run(
+                ["python3",
+                 "/opt/blocksds/external/nitro-engine/tools/obj2dl/obj2dl.py",
+                 "--input",
+                 obj_path,
+                 "--output", dsm_path, "--texture", new_dims[0], new_dims[1]],
+                check=False
+            )
 
-            mtl_path = os.path.join(output_dir, name + ".mtl")
+            mtl_path = os.path.join(meshes_dir, name + ".mtl")
             os.unlink(obj_path)
             os.unlink(mtl_path)
 

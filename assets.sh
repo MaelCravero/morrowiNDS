@@ -47,5 +47,5 @@ old() {
 
 for f in $@; do
     # convert_mesh "$f"
-    blender -b -P blender_nif2obj.py -- -in "$1" -out "$NITROFILES/meshes"
+    blender -b -P blender_nif2obj.py -- -in "$1" -out "$NITROFILES"
 done

@@ -5,8 +5,6 @@
 
 #include <NEMain.h>
 
-#include "texture.h"
-
 struct Model {
     Model();
     ~Model();
@@ -22,5 +20,5 @@ struct Model {
     static float coord_ratio;
 
     NE_Model *model;
-    std::unique_ptr<Texture> t;
+    NE_Material *material;
 };

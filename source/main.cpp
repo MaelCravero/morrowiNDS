@@ -22,11 +22,8 @@
 
 struct SceneData {
     NE_Camera *Camera;
-    // std::unique_ptr<Model> model;
     std::vector<std::unique_ptr<Model>> models;
-    std::vector<NE_Model *> Models;
     // NE_Animation *Animation;
-    NE_Material *Material;
 };
 
 void Draw3DScene(void *arg) {
@@ -35,8 +32,7 @@ void Draw3DScene(void *arg) {
     NE_CameraUse(Scene->Camera);
 
     NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum)0);
-    // NE_ModelDraw(Scene->Model);
-    // Scene->model->draw();
+
     for (const auto &m : Scene->models) {
         m->draw();
     }
@@ -56,43 +52,8 @@ void LoadAndSetupGraphics3D(SceneData *Scene) {
     NE_Init3D();
     NE_TextureSystemReset(0, 0, NE_VRAM_AB);
 
-    // Create objects
-    // Scene->model = std::make_unique<Model>();
-    // Scene->model->setMesh("meshes/Tri_B_N_Redguard_F_Head_01");
-    // Scene->model->setTexture("redguard.img.bin", 256, 128);
-
-    // Scene->Model = NE_ModelCreate(NE_Animated);
-    // Scene->Model;
     Scene->Camera = NE_CameraCreate();
-    Scene->Material = NE_MaterialCreate();
     // Scene->Animation = NE_AnimationCreate();
-
-    // Load assets from the filesystem
-
-    // if (NE_ModelLoadStaticMeshFAT(Scene->Model,
-    //                               "meshes/Tri_B_N_Redguard_F_Head_01") == 0)
-    //                               {
-    //     consoleDemoInit();
-    //     printf("Couldn't load model...");
-    //     WaitLoop();
-    // }
-
-    // if (NE_AnimationLoadFAT(Scene->Animation, "robot_wave.dsa") == 0)
-    // {
-    //     consoleDemoInit();
-    //     printf("Couldn't load animation...");
-    //     WaitLoop();
-    // }
-
-    // if (NE_MaterialTexLoadFAT(Scene->Material, NE_A1RGB5, 256, 128,
-    //                           NE_TEXGEN_TEXCOORD, "redguard.img.bin") == 0) {
-    //     consoleDemoInit();
-    //     printf("Couldn't load texture...");
-    //     WaitLoop();
-    // }
-
-    // Assign material to the model
-    // NE_ModelSetMaterial(Scene->Model, Scene->Material);
 
     // Assign animation to the model and start it
     // NE_ModelSetAnimation(Scene->Model, Scene->Animation);
@@ -149,19 +110,16 @@ void LoadAndSetupGraphics2D(void) {
 }
 
 void render_nif(SceneData &scene, float pos, float rot) {
-    // auto nif = Nif("meshes/b\\b_n_redguard_f_head_01.nif")
-    // Nif nif("meshes/w\\w_art_cleaverstfelms.nif");
     // Nif nif("meshes/i\\in_prison_ship.nif");
+    // auto nif = Nif("meshes/b\\b_n_redguard_f_head_03.nif")
+    // auto nif = Nif("meshes/w\\w_art_cleaverstfelms.nif")
     auto nif = Nif("meshes/i\\in_hlaalu_room_corner.nif")
+                   // auto nif = Nif("meshes/i\\in_redoran_l_corner_01.nif")
                    .with_pos(pos, 0, 0)
                    .with_rot(0, rot, 0);
-    auto it = scene.models.end();
-    nif.import(scene.models);
+    auto nb = nif.import(scene.models);
 
-    // scene.models.back()->setPos(pos, 0, 0);
-    // scene.models.back()->setRot(rot, 0, 0);
-
-    fprintf(stderr, "Imported %zu meshes.\n", scene.models.size());
+    fprintf(stderr, "Imported %zu meshes.\n", nb);
 }
 
 int main(int argc, char *argv[]) {
@@ -211,8 +169,8 @@ int main(int argc, char *argv[]) {
     // Print instructions for the user
     Player p = {.Camera = Scene.Camera};
 
-    touchPosition touch;
-    touchPosition refPos;
+    touchPosition touch = {0};
+    touchPosition refPos = {0};
 
     consoleDebugInit(DebugDevice_NOCASH);
 
@@ -234,7 +192,7 @@ int main(int argc, char *argv[]) {
 
     // morrowind_esm->fillROIndex();
     render_nif(Scene, 0, 0);
-    render_nif(Scene, 64, 90);
+    // render_nif(Scene, 64, 90);
     // f(Scene, 2, 180);
     // f(Scene, -1, 256);
 
@@ -293,10 +251,10 @@ int main(int argc, char *argv[]) {
             NE_CameraMoveFree(Scene.Camera, 0, 0, -speed);
 
         if (keys & KEY_A)
-            speed *= 2;
+            speed += 0.05;
 
         if (keys & KEY_B) {
-            speed /= 2;
+            speed -= 0.05;
             if (speed < 0.05)
                 speed = 0.05;
         }
