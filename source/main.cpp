@@ -148,10 +148,20 @@ void LoadAndSetupGraphics2D(void) {
     NF_CreateTextLayer(1, 0, 0, "normal");
 }
 
-void f(SceneData &scene) {
-    // Nif nif("meshes/b\\b_n_redguard_f_head_01.nif");
-    Nif nif("meshes/w\\w_art_cleaverstfelms.nif");
-    scene.models = nif.import();
+void render_nif(SceneData &scene, float pos, float rot) {
+    // auto nif = Nif("meshes/b\\b_n_redguard_f_head_01.nif")
+    // Nif nif("meshes/w\\w_art_cleaverstfelms.nif");
+    // Nif nif("meshes/i\\in_prison_ship.nif");
+    auto nif = Nif("meshes/i\\in_hlaalu_room_corner.nif")
+                   .with_pos(pos, 0, 0)
+                   .with_rot(0, rot, 0);
+    auto it = scene.models.end();
+    nif.import(scene.models);
+
+    // scene.models.back()->setPos(pos, 0, 0);
+    // scene.models.back()->setRot(rot, 0, 0);
+
+    fprintf(stderr, "Imported %zu meshes.\n", scene.models.size());
 }
 
 int main(int argc, char *argv[]) {
@@ -210,7 +220,6 @@ int main(int argc, char *argv[]) {
 
     // Imperial Prison Ship: nb 20793 / offset 0x3b480ad
 
-    morrowind_esm->fillROIndex();
     // auto skill2 = morrowind_esm->getRecord(2063);
     // skill 2062 -> 0x2906c
     // skill 2063 -> 0x29127
@@ -223,10 +232,16 @@ int main(int argc, char *argv[]) {
 
     // ship->dump();
 
-    auto wood_cup = morrowind_esm->getRecordByName("misc_com_wood_cup_01");
-    wood_cup->dump();
-    f(Scene);
+    // morrowind_esm->fillROIndex();
+    render_nif(Scene, 0, 0);
+    render_nif(Scene, 64, 90);
+    // f(Scene, 2, 180);
+    // f(Scene, -1, 256);
 
+    // Drarayne Thelas storage room : 20263 @ 0x037b7b11
+    auto rat_room = morrowind_esm->getRecordAtOffset(0x037b7b11);
+
+    auto speed = 0.05;
     while (1) {
         // processKey(&p, 0);
         writeDebugInfo(&p, touch);
@@ -261,14 +276,33 @@ int main(int argc, char *argv[]) {
         if (keys & KEY_START)
             break;
 
+        if (keys & KEY_SELECT)
+            NE_SwapScreens();
+
         if (keys & KEY_RIGHT)
-            NE_CameraMoveFree(Scene.Camera, 0, 0.05, 0);
+            NE_CameraMoveFree(Scene.Camera, 0, speed, 0);
         if (keys & KEY_LEFT)
-            NE_CameraMoveFree(Scene.Camera, 0, -0.05, 0);
+            NE_CameraMoveFree(Scene.Camera, 0, -speed, 0);
         if (keys & KEY_UP)
-            NE_CameraMoveFree(Scene.Camera, 0.05, 0, 0);
+            NE_CameraMoveFree(Scene.Camera, speed, 0, 0);
         if (keys & KEY_DOWN)
-            NE_CameraMoveFree(Scene.Camera, -0.05, 0, 0);
+            NE_CameraMoveFree(Scene.Camera, -speed, 0, 0);
+        if (keys & KEY_X)
+            NE_CameraMoveFree(Scene.Camera, 0, 0, speed);
+        if (keys & KEY_Y)
+            NE_CameraMoveFree(Scene.Camera, 0, 0, -speed);
+
+        if (keys & KEY_A)
+            speed *= 2;
+
+        if (keys & KEY_B) {
+            speed /= 2;
+            if (speed < 0.05)
+                speed = 0.05;
+        }
+
+        snprintf(s, 32, "speed: %f", speed);
+        NF_WriteText(1, 0, 1, 4, s);
 
         if (keys & KEY_L) {
             NE_CameraRotateFree(Scene.Camera, 0, -3, 0);
