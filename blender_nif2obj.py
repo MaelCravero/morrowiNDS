@@ -64,7 +64,12 @@ if __name__ == "__main__":
 
             obj.select_set(True)
             obj.scale = (scale, scale, scale)
+
             name = bpy.path.clean_name(obj.name)
+
+            if "Object" in obj.name:
+                continue
+
             print(f"Exporting {obj.name}")
             obj_path = os.path.join(output_dir, name + ".obj")
             # bpy.ops.export_mesh.obj(filepath=path)
