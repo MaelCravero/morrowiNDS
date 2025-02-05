@@ -71,7 +71,7 @@ namespace CELL {
     };
 
     /// Reference ID
-    using FRMR = SimpleField<uint32_t>;
+    struct FRMR : public SimpleField<uint32_t> {};
 
     /// Remaining usage
     /// * uint32 - health remaining (weapons and armor)
@@ -86,8 +86,17 @@ namespace CELL {
         void dump() const { DUMP_FIELD("Value: %ld / %f", v.n, v.f); }
     };
 
+    /// Lock difficulty
+    using FLTV = SimpleField<uint32_t>;
+
     /// Count of Temporary Children
     using NAM0 = SimpleField<uint32_t>;
+
+    // Unspecified in the wiki
+    using NAM9 = SimpleField<uint32_t>;
+
+    // Reference blocked
+    using UNAM = SimpleField<uint8_t>;
 
     /// Reference's scale, if applicable and not 1.0
     using XSCL = SimpleField<float>;
@@ -119,10 +128,16 @@ namespace CELL {
             DUMP(DODT)
             DUMP(FRMR)
             DUMP(INTV)
+            DUMP(FLTV)
             DUMP(NAM0)
+            DUMP(NAM9)
+            DUMP(UNAM)
             DUMP(XSCL)
             DUMP_ZSTRING(NAME)
+            DUMP_ZSTRING(ANAM)
             DUMP_ZSTRING(DNAM)
+            DUMP_ZSTRING(KNAM)
+            DUMP_ZSTRING(TNAM)
             DUMP_DEFAULT()
         }
     }

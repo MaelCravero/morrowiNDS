@@ -6,7 +6,7 @@
 // https://en.uesp.net/wiki/Morrowind_Mod:Mod_File_Format/MISC
 
 namespace MISC {
-    // Weapon Data
+    // Misc Data
     struct MCDT {
         float weight;
         uint32_t value;

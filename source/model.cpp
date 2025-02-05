@@ -4,12 +4,12 @@
 #include <NEMain.h>
 #include <NEModel.h>
 
-float Model::model_scale = 1.0;
+float Model::model_scale = 0.5;
 
 // Imported models seem to be 20% of the size they should be. Rendering
 // them bigger renders them poorly, so just scale down the world for
 // now.
-float Model::coord_ratio = 5.0;
+float Model::coord_ratio = 20.0 / model_scale;
 
 Model::Model() : model(NE_ModelCreate(NE_Static)), material(nullptr) {
     NE_ModelScale(model, model_scale, model_scale, model_scale);

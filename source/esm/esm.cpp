@@ -18,7 +18,11 @@
 #include "esm/tes3.h"
 
 void ESMSubRecord::dump() const {
-    fprintf(stderr, "  %s(%ld 0x%08lx)\n", name.str().c_str(), size, size);
+    auto diff = (size_t)data - (size_t)this;
+    fprintf(stderr,
+            "  %s(%d 0x%08x) @ %p (data: %p, offset %zu, val: %x %x %x %x)\n",
+            name.str().c_str(), size, size, this, data, diff, data[0], data[1],
+            data[2], data[3]);
 }
 
 void ESMRecord::dump() const {
@@ -65,7 +69,7 @@ void ESM::fillROIndex() {
     do {
         ROIndex[idx] = ftell(f);
         assert(ROIndex[idx] != -1);
-        long read = fread(&r, sizeof(char), sizeof(ESMRecord), f);
+        unsigned read = fread(&r, sizeof(char), sizeof(ESMRecord), f);
         assert(read == sizeof(ESMRecord));
 
         // char name[5] = {r.name[0], r.name[1], r.name[2], r.name[3], 0};
@@ -111,7 +115,7 @@ uptr<ESMRecord> ESM::getRecordAtOffset(unsigned offset) {
     int check = fseek(f, offset, SEEK_SET);
     assert(check != -1);
 
-    unsigned long read = fread(r, sizeof(char), sizeof(ESMRecord), f);
+    unsigned read = fread(r, sizeof(char), sizeof(ESMRecord), f);
     assert(read == sizeof(ESMRecord));
 
     r = (ESMRecord *)realloc(r, sizeof(ESMRecord) + r->size);

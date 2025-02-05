@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <memory>
 #include <stdio.h>
 #include <stdlib.h>
@@ -109,6 +110,68 @@ void LoadAndSetupGraphics2D(void) {
     NF_CreateTextLayer(1, 0, 0, "normal");
 }
 
+void render_cell(SceneData *scene, const ESMRecord &cell, ESM &esm) {
+    auto it = cell.begin();
+    auto end = cell.end();
+
+    int nb_rendered = 0;
+    int nb_meshes = 0;
+    int nb_skipped = 0;
+
+    for (; it != end; it++) {
+        if (it->name != "FRMR")
+            continue;
+
+        // Get referenced record by name.
+        it++;
+        assert(it->name == "NAME");
+
+        auto ref = esm.getRecordByName(it->data_as_string());
+
+        // Only handle misc & stat for now.
+        if (ref->name != "MISC" && ref->name != "STAT") {
+            fprintf(stderr, "Missing %s\n", ref->name.str().c_str());
+            continue;
+        }
+
+        auto ref_it = ref->begin();
+        if (ref_it->name != "NAME")
+            continue;
+
+        // Get model name and convert it to our naming scheme.
+        ref_it++;
+        if (ref_it->name != "MODL")
+            continue;
+
+        char model_name[32] = {0};
+        const char *raw_model_name = ref_it->data_as_string();
+
+        for (int i = 0; raw_model_name[i]; i++)
+            model_name[i] = tolower(raw_model_name[i]);
+
+        std::string model_path = "meshes/";
+        model_path += model_name;
+
+        it++;
+        if (it->name == "DATA") {
+            auto data = it->data_as<CELL::DATA_FRMR>();
+
+            fprintf(stderr, "For model %s\n", model_name);
+            data.dump();
+            auto nif = Nif(model_path)
+                           .with_pos(data.pos_x, data.pos_y, data.pos_z)
+                           .with_rot(data.rot_x, data.rot_y, data.rot_z);
+
+            nb_meshes += nif.import(scene->models);
+            nb_rendered++;
+        } else
+            nb_skipped++;
+    }
+
+    fprintf(stderr, "Rendered %d models and %d meshes, skipped %d.\n",
+            nb_rendered, nb_meshes, nb_skipped);
+}
+
 void render_nif(SceneData &scene, float pos, float rot) {
     // Nif nif("meshes/i\\in_prison_ship.nif");
     // auto nif = Nif("meshes/b\\b_n_redguard_f_head_03.nif")
@@ -177,29 +240,21 @@ int main(int argc, char *argv[]) {
     auto morrowind_esm = std::make_unique<ESM>("Morrowind.esm");
 
     // Imperial Prison Ship: nb 20793 / offset 0x3b480ad
-
-    // auto skill2 = morrowind_esm->getRecord(2063);
-    // skill 2062 -> 0x2906c
-    // skill 2063 -> 0x29127
     auto ship = morrowind_esm->getRecordAtOffset(0x3b480ad);
     auto tes3 = morrowind_esm->getRecordAtOffset(0);
-    auto skill = morrowind_esm->getRecordAtOffset(0x2906c);
-    auto skill2 = morrowind_esm->getRecordAtOffset(0x29127);
 
     char s[32] = {0};
 
-    // ship->dump();
+    // Caius Cosades' home: 20247 @ 0x0379f5bb
+    morrowind_esm->fillROIndex();
+    auto caius = morrowind_esm->getRecordAtOffset(0x0379f5bb);
+    // caius->dump();
+    render_cell(&Scene, *caius, *morrowind_esm);
 
-    // morrowind_esm->fillROIndex();
-    render_nif(Scene, 0, 0);
-    // render_nif(Scene, 64, 90);
-    // f(Scene, 2, 180);
-    // f(Scene, -1, 256);
-
-    // Drarayne Thelas storage room : 20263 @ 0x037b7b11
-    auto rat_room = morrowind_esm->getRecordAtOffset(0x037b7b11);
+    // render_nif(Scene, 0, 3.14);
 
     auto speed = 0.05;
+
     while (1) {
         // processKey(&p, 0);
         writeDebugInfo(&p, touch);
@@ -224,11 +279,16 @@ int main(int argc, char *argv[]) {
 
         if (touch.px && touch.py) {
             if (refPos.px && refPos.py) {
-                unsigned x = (refPos.px - touch.px);
-                unsigned y = (refPos.py - touch.py);
-                NE_CameraRotateFree(Scene.Camera, y, x, 0);
+                int y = (refPos.px - touch.px);
+                int pitch = (refPos.py - touch.py);
+                NE_CameraRotateFree(Scene.Camera, pitch, y, 0);
             }
+        } else if (keys & KEY_L) {
+            NE_CameraRotateFree(Scene.Camera, 0, -3, 0);
+        } else if (keys & KEY_R) {
+            NE_CameraRotateFree(Scene.Camera, 0, 3, 0);
         }
+
         refPos = touch;
 
         if (keys & KEY_START)
@@ -261,20 +321,6 @@ int main(int argc, char *argv[]) {
 
         snprintf(s, 32, "speed: %f", speed);
         NF_WriteText(1, 0, 1, 4, s);
-
-        if (keys & KEY_L) {
-            NE_CameraRotateFree(Scene.Camera, 0, -3, 0);
-            // bg_x[0] -= 2;
-            // if (bg_x[0] < 0)
-            //     bg_x[0] = 0;
-        }
-
-        if (keys & KEY_R) {
-            NE_CameraRotateFree(Scene.Camera, 0, 3, 0);
-            // bg_x[0] += 2;
-            // if (bg_x[0] > 1152)
-            //     bg_x[0] = 1152;
-        }
 
         // For the parallax effect, calculate the scroll of the second layer
         // based on the scroll of the first one.

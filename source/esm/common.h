@@ -9,7 +9,7 @@
 
 #define DUMP(F)                                                                \
     if (field->name == #F) {                                                   \
-        reinterpret_cast<const F *>(field->data)->dump();                      \
+        field->data_as<F>().dump();                                            \
     } else
 
 #define DUMP_ZSTRING(F)                                                        \
@@ -29,6 +29,8 @@ template <typename T, bool hex = false> struct SimpleField {
             DUMP_FIELD("Value: 0x%08lx", value);
         } else if constexpr (std::is_same<T, uint32_t>()) {
             DUMP_FIELD("Value: %ld", value);
+        } else if constexpr (std::is_same<T, uint8_t>()) {
+            DUMP_FIELD("Value: %d", value);
         } else if constexpr (std::is_same<T, float>()) {
             DUMP_FIELD("Value: %f", value);
         } else {

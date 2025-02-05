@@ -1,5 +1,6 @@
 #include "nif.h"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -8,19 +9,19 @@
 
 Nif &Nif::with_pos(float x, float y, float z) {
     pos_x = x;
-    pos_y = y;
+    pos_y = -y;
     pos_z = z;
     return *this;
 }
 
 Nif &Nif::with_rot(float x, float y, float z) {
-    // Rotation inputs are in degrees, whereas the engine expresses rotations
+    // Rotation inputs are in radians, whereas the engine expresses rotations
     // in units of 512th of a circle.
-    constexpr float rotation_factor = 512.0 / 360.0;
+    constexpr float rotation_factor = 512.0 / (2 * M_PI);
 
-    rot_x = x * rotation_factor;
-    rot_y = y * rotation_factor;
-    rot_z = z * rotation_factor;
+    rot_x = -x * rotation_factor;
+    rot_y = -y * rotation_factor;
+    rot_z = -z * rotation_factor;
     return *this;
 }
 
@@ -39,8 +40,9 @@ unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
            size_y) {
         auto model = std::make_unique<Model>();
 
-        model->setPos(pos_x, pos_y, pos_z);
-        model->setRot(rot_x, rot_y, rot_z);
+        // Altitude is Y in nitro-engine and Z in Morrowind. Swap the two.
+        model->setPos(pos_x, pos_z, pos_y);
+        model->setRot(rot_x, rot_z, rot_y);
 
         auto path = meshes_dir / std::filesystem::path(mesh);
         fprintf(stderr, "Importing %s\n", path.c_str());

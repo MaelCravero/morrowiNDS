@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -38,6 +40,17 @@ struct ESMSubRecord {
     uint8_t data[];
 
     void dump() const;
+
+    /// Unsafe cast of data.
+    template <typename T> T data_as() const {
+        T res;
+        memcpy(&res, data, size);
+        return res;
+    }
+
+    const char *data_as_string() const {
+        return reinterpret_cast<const char *>(data);
+    }
 };
 
 struct ESMRecord {
@@ -49,7 +62,7 @@ struct ESMRecord {
     ESMSubRecord subrecords[]; // TODO proper handling of subrecords
 
     struct iterator {
-        const ESMSubRecord *const start;
+        const int8_t *const start;
         uint32_t offset;
 
         using iterator_category = std::forward_iterator_tag;
@@ -58,7 +71,8 @@ struct ESMRecord {
         using pointer = value_type;
         using reference = value_type;
         iterator(const ESMRecord &r, unsigned offset = 0)
-            : start(r.subrecords), offset(offset) {}
+            : start(reinterpret_cast<const int8_t *>(r.subrecords)),
+              offset(offset) {}
 
         bool operator==(iterator other) const {
             return start == other.start && offset == other.offset;
@@ -67,8 +81,7 @@ struct ESMRecord {
         bool operator!=(iterator other) const { return !(*this == other); }
 
         reference operator*() const {
-            auto ptr = reinterpret_cast<const int8_t *>(start);
-            return reinterpret_cast<pointer>(ptr + offset);
+            return reinterpret_cast<pointer>(start + offset);
         }
 
         pointer operator->() { return **this; }
@@ -87,7 +100,10 @@ struct ESMRecord {
         }
 
         void dump() const {
-            fprintf(stderr, "iterator(%p + %ld)\n", start, offset);
+            auto rec = **this;
+            fprintf(stderr, "iterator(%p + %ld, %s, %d, %x %x %x %x)\n", start,
+                    offset, rec->name.str().c_str(), rec->size, rec->data[0],
+                    rec->data[1], rec->data[2], rec->data[3]);
         }
     };
     iterator begin() const { return iterator(*this); }
