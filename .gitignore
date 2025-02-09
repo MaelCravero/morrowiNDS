@@ -12,6 +12,7 @@ compile_commands.json
 # Converted morrowind assets
 nitrofiles/meshes/*
 nitrofiles/textures/*
+nitrofiles/icons/*
 *.bin
 
 # Assets taken from .bsa, not to be pushed either

@@ -30,16 +30,11 @@ bool Model::setMesh(const char *path) {
 }
 
 void Model::setTexture(const char *path, int size_x, int size_y) {
-    // t = std::make_unique<Texture>(path, size_x, size_y);
-    // NE_ModelSetMaterial(model, t->material);
     material = NE_MaterialCreate();
-    // NE_MaterialSetProperties(material, 0, 0, 0, 0, false, false);
     if (NE_MaterialTexLoadFAT(material, NE_A1RGB5, size_x, size_y,
-                              // NE_TEXGEN_TEXCOORD, path) == 0) {
                               NE_TEXGEN_TEXCOORD, path) == 0) {
         fprintf(stderr, "[ERROR] Could not load texture %s\n", path);
     }
-    fprintf(stderr, "Free mem for textures: %d\n", NE_TextureFreeMemPercent());
     NE_ModelSetMaterial(model, material);
 }
 

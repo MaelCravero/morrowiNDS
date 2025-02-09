@@ -9,25 +9,24 @@
 
 Nif &Nif::with_pos(float x, float y, float z) {
     pos_x = x;
-    pos_y = -y;
+    pos_y = -y; // Axis Y seems to be reversed.
     pos_z = z;
     return *this;
 }
 
 Nif &Nif::with_rot(float x, float y, float z) {
     // Rotation inputs are in radians, whereas the engine expresses rotations
-    // in units of 512th of a circle.
-    constexpr float rotation_factor = 512.0 / (2 * M_PI);
+    // in units of 512th of a circle. Rotations also need to be reversed.
+    constexpr float rotation_factor = -512.0 / (2 * M_PI);
 
-    rot_x = -x * rotation_factor;
-    rot_y = -y * rotation_factor;
-    rot_z = -z * rotation_factor;
+    rot_x = x * rotation_factor;
+    rot_y = y * rotation_factor;
+    rot_z = z * rotation_factor;
     return *this;
 }
 
 unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
     unsigned nb_imported_meshes = 0;
-    fprintf(stderr, "From file %s\n", path.c_str());
     std::ifstream input(path);
     // assert(input.is_open());
     auto meshes_dir = std::filesystem::path("meshes");
@@ -45,12 +44,9 @@ unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
         model->setRot(rot_x, rot_z, rot_y);
 
         auto path = meshes_dir / std::filesystem::path(mesh);
-        fprintf(stderr, "Importing %s\n", path.c_str());
         if (model->setMesh(path.c_str())) {
             path = textures_dir / std::filesystem::path(texture);
-            fprintf(stderr, "Using texture %s\n", path.c_str());
             model->setTexture(path.c_str(), size_x, size_y);
-            // model->setTexture("convert.img.bin", 256, 128);
             v.emplace_back(std::move(model));
             nb_imported_meshes++;
         }

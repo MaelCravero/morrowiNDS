@@ -11,6 +11,7 @@
 
 #include "NECamera.h"
 #include "NEPolygon.h"
+#include "billboard.h"
 #include "esm/cell.h"
 #include "esm/esm.h"
 #include "esm/misc.h"
@@ -24,7 +25,7 @@
 struct SceneData {
     NE_Camera *Camera;
     std::vector<std::unique_ptr<Model>> models;
-    // NE_Animation *Animation;
+    std::vector<std::unique_ptr<BillBoard>> billboards;
 };
 
 void Draw3DScene(void *arg) {
@@ -32,11 +33,39 @@ void Draw3DScene(void *arg) {
 
     NE_CameraUse(Scene->Camera);
 
-    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, (NE_OtherFormatEnum)0);
+    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, NE_FOG_ENABLE);
 
     for (const auto &m : Scene->models) {
         m->draw();
     }
+
+    vec3 CameraRight_worldspace = {
+        f32tofloat(Scene->Camera->matrix.m[0]),
+        f32tofloat(Scene->Camera->matrix.m[4]),
+        f32tofloat(Scene->Camera->matrix.m[8]),
+    };
+
+    vec3 CameraUp_worldspace = {
+        f32tofloat(Scene->Camera->matrix.m[1]),
+        f32tofloat(Scene->Camera->matrix.m[5]),
+        f32tofloat(Scene->Camera->matrix.m[9]),
+    };
+
+    vec3 CameraPos = {
+        f32tofloat(Scene->Camera->from[0]),
+        f32tofloat(Scene->Camera->from[1]),
+        f32tofloat(Scene->Camera->from[2]),
+    };
+
+    for (const auto &b : Scene->billboards) {
+        b->draw(CameraRight_worldspace, CameraUp_worldspace);
+    }
+
+    char s[32] = {0};
+    snprintf(s, 32, "Polygons: %d    ", NE_GetPolygonCount());
+
+    NF_WriteText(1, 0, 0, 1, s);
+    NF_UpdateTextLayers();
 }
 
 void WaitLoop(void) {
@@ -96,15 +125,7 @@ void LoadAndSetupGraphics2D(void) {
     NF_InitTextSys(1);
 
     // Load assets from filesystem to RAM
-    NF_LoadTiledBg("bg/bg3", "capa_3", 256, 256);
-    NF_LoadTiledBg("bg/bg1", "capa_1", 1536, 256);
-    NF_LoadTiledBg("bg/bg0", "capa_0", 2048, 256);
     NF_LoadTextFont("fnt/default", "normal", 256, 256, 0);
-
-    // Create tiled backgrounds
-    NF_CreateTiledBg(1, 3, "capa_3");
-    NF_CreateTiledBg(1, 2, "capa_1");
-    NF_CreateTiledBg(1, 1, "capa_0");
 
     // Create text layer
     NF_CreateTextLayer(1, 0, 0, "normal");
@@ -128,13 +149,8 @@ void render_cell(SceneData *scene, const ESMRecord &cell, ESM &esm) {
 
         auto ref = esm.getRecordByName(it->data_as_string());
 
-        // Only handle misc & stat for now.
-        if (ref->name != "MISC" && ref->name != "STAT") {
-            fprintf(stderr, "Missing %s\n", ref->name.str().c_str());
-            continue;
-        }
-
         auto ref_it = ref->begin();
+        auto ref_end = ref->end();
         if (ref_it->name != "NAME")
             continue;
 
@@ -144,28 +160,66 @@ void render_cell(SceneData *scene, const ESMRecord &cell, ESM &esm) {
             continue;
 
         char model_name[32] = {0};
-        const char *raw_model_name = ref_it->data_as_string();
+        const char *asset_name = ref_it->data_as_string();
 
-        for (int i = 0; raw_model_name[i]; i++)
-            model_name[i] = tolower(raw_model_name[i]);
+        bool billboard = false;
+        while (!billboard && ref_it != ref_end) {
+            if (ref_it->name == "ITEX") {
+                asset_name = ref_it->data_as_string();
+                billboard = true;
+            } else
+                ref_it++;
+        }
 
-        std::string model_path = "meshes/";
+        fprintf(stderr, "Processing model %s...\n", asset_name);
+
+        for (int i = 0; asset_name[i]; i++) {
+            if (billboard && asset_name[i] == '.') {
+                model_name[i] = 0;
+                break;
+            }
+            model_name[i] = tolower(asset_name[i]);
+        }
+
+        auto copy = it;
+        while (it->name != "DATA") {
+            if (it->name == "FRMR") {
+                fprintf(stderr, "PROBLEM!\n");
+                it.offset = copy.offset;
+                continue;
+            }
+            copy.offset = it.offset;
+            it++;
+        }
+
+        auto data = it->data_as<CELL::DATA_FRMR>();
+
+        if (billboard) {
+            std::string model_path = "icons/";
+            model_path += model_name;
+            model_path += ".img.bin";
+            scene->billboards.push_back(std::make_unique<BillBoard>(
+                model_path, data.pos_x, data.pos_y, data.pos_z, 0.5));
+            fprintf(stderr, "> rendered as billboard.\n");
+            continue;
+        }
+
+        std::string model_path("meshes/");
         model_path += model_name;
 
-        it++;
-        if (it->name == "DATA") {
-            auto data = it->data_as<CELL::DATA_FRMR>();
+        auto nif = Nif(model_path)
+                       .with_pos(data.pos_x, data.pos_y, data.pos_z)
+                       .with_rot(data.rot_x, data.rot_y, data.rot_z);
 
-            fprintf(stderr, "For model %s\n", model_name);
-            data.dump();
-            auto nif = Nif(model_path)
-                           .with_pos(data.pos_x, data.pos_y, data.pos_z)
-                           .with_rot(data.rot_x, data.rot_y, data.rot_z);
-
-            nb_meshes += nif.import(scene->models);
-            nb_rendered++;
-        } else
+        auto imported = nif.import(scene->models);
+        if (imported == 0) {
             nb_skipped++;
+            fprintf(stderr, "> skipped.\n");
+        } else {
+            nb_meshes += imported;
+            nb_rendered++;
+            fprintf(stderr, "> rendered (%d meshes).\n", imported);
+        }
     }
 
     fprintf(stderr, "Rendered %d models and %d meshes, skipped %d.\n",
@@ -248,7 +302,6 @@ int main(int argc, char *argv[]) {
     // Caius Cosades' home: 20247 @ 0x0379f5bb
     morrowind_esm->fillROIndex();
     auto caius = morrowind_esm->getRecordAtOffset(0x0379f5bb);
-    // caius->dump();
     render_cell(&Scene, *caius, *morrowind_esm);
 
     // render_nif(Scene, 0, 3.14);
@@ -349,6 +402,8 @@ int main(int argc, char *argv[]) {
 
         // Refresh shadow OAM copy
         NF_SpriteOamSet(1);
+
+        // NE_FogEnable(5, NE_White, 31, 2, 0x7C00);
 
         // Draw 3D scene
         NE_ProcessArg(Draw3DScene, &Scene);
