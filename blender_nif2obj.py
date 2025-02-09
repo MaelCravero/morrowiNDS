@@ -18,14 +18,23 @@ class NifConvertor:
         if not os.path.exists(self.textures_dir):
             os.makedirs(self.textures_dir)
 
-    def downscale_factor(self, nif_file):
+    def downscale_factor(self, nif_file, dim_x, dim_y):
+        assert dim_x > 8
+        assert dim_y > 8
+
         if "head" in nif_file:
-            return 2
+            f = 2
 
-        if "i\\" in nif_file:
-            return 8
+        elif "i\\" in nif_file:
+            f = 8
 
-        return 4
+        else:
+            f = 4
+
+        while (dim_x / f < 8 or dim_y / f < 8):
+            f /= 2
+
+        return f
 
     def convert_texture(self, nif_file, texture_name):
         tx_input = os.path.join("assets/textures", texture_name + ".dds")
@@ -39,7 +48,9 @@ class NifConvertor:
         dims = res.stdout.decode().split(" ")
         assert (len(dims) == 2)
 
-        target_size = int(dims[0]) / self.downscale_factor(nif_file)
+        dim_x = int(dims[0])
+        dim_y = int(dims[1])
+        target_size = dim_x / self.downscale_factor(nif_file, dim_x, dim_y)
 
         # Convert to PNG and resize.
         tx_convert = os.path.join(self.output_dir, "convert.png")
@@ -108,13 +119,6 @@ if __name__ == "__main__":
 
     bpy.ops.object.select_all(action="DESELECT")
 
-    # https://gist.github.com/lukicdarkoo/9e6ef42882fd18c34556bd7a4991c3cd
-    # modifier = bpy.context.object.modifiers.new(MODIFIER_NAME, "DECIMATE")
-    # modifier.ratio = 0.025
-    # bpy.ops.object.modifier_apply(modifier=MODIFIER_NAME)
-
-    # bpy.ops.export_scene.obj(filepath=output_path)
-
     input_file = os.path.basename(input_path)
     metadata = os.path.join(meshes_dir, input_file)
 
@@ -131,16 +135,28 @@ if __name__ == "__main__":
             name = bpy.path.clean_name(obj.name)
 
             if "Object" in obj.name:
+                obj.select_set(False)
                 continue
+
+            material = obj.material_slots[0].name
+            texture = bpy.data.materials[material].mw.texture_slots[0]
+            texture_name = texture.texture_node.image.name[:-4].lower()
+
+            def is_wall(name):
+                return "wall" in name or "ceiling" in name or "floor" in name
+
+            if "i\\" in input_file and "loaddoor" not in input_file:
+                if not is_wall(texture_name):
+                    obj.select_set(False)
+                    continue
+            elif len(obj.data.polygons) > 30:
+                modifier = obj.modifiers.new(MODIFIER_NAME, 'DECIMATE')
+                modifier.use_collapse_triangulate = True
+                modifier.ratio = 0.4
 
             print(f"Exporting {obj.name}")
             obj_path = os.path.join(meshes_dir, name + ".obj")
             bpy.ops.export_scene.obj(filepath=obj_path, use_selection=True)
-
-            material = obj.material_slots[0].name
-            texture = bpy.data.materials[material].mw.texture_slots[0]
-
-            texture_name = texture.texture_node.image.name[:-4].lower()
 
             metadata_file.write(f'"{name}"\n')
             metadata_file.write(f'"{texture_name}.img.bin"\n')
@@ -150,6 +166,14 @@ if __name__ == "__main__":
 
             # Convert obj to DS Display List
             dsm_path = os.path.join(meshes_dir, name)
+
+            with open(obj_path, "r") as f:
+                lines = f.readlines()
+
+            with open(obj_path, "w") as f:
+                for line in lines:
+                    if line[0] != 'l':
+                        f.write(line)
 
             res = subprocess.run(
                 ["python3",
@@ -163,5 +187,7 @@ if __name__ == "__main__":
             mtl_path = os.path.join(meshes_dir, name + ".mtl")
             os.unlink(obj_path)
             os.unlink(mtl_path)
+
+            obj.select_set(False)
 
     bpy.ops.object.select_all(action="SELECT")
