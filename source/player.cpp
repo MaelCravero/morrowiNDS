@@ -7,16 +7,10 @@
 #include "NEGeneral.h"
 #include "utils.h"
 
-void writeDebugInfo(Player *p, touchPosition t) {
-#if 0
-    char *s = (char *)calloc(32, sizeof(char));
-    vectorToString(s, "from", p->Camera->from);
-    NF_WriteText(1, 0, 1, 1, s);
-    vectorToString(s, "to", p->Camera->to);
-    NF_WriteText(1, 0, 1, 2, s);
-    vectorToString(s, "up", p->Camera->up);
-    NF_WriteText(1, 0, 1, 3, s);
-    NF_UpdateTextLayers();
-    free(s);
-#endif
+Player::Player(float pos_x, float pos_y, float pos_z) : cam(NE_CameraCreate()) {
+    NE_CameraSet(cam, pos_x, pos_y, pos_z, pos_x + 1, pos_y, pos_z, 0, 1, 0);
 }
+
+Player::~Player() { NE_CameraDelete(cam); }
+
+void Player::use_camera() const { NE_CameraUse(cam); }

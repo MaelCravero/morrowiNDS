@@ -21,51 +21,11 @@
 #include "nf.h"
 #include "nif.h"
 #include "player.h"
-
-struct SceneData {
-    NE_Camera *Camera;
-    std::vector<std::unique_ptr<Model>> models;
-    std::vector<std::unique_ptr<BillBoard>> billboards;
-};
+#include "scene.h"
 
 void Draw3DScene(void *arg) {
-    SceneData *Scene = (SceneData *)arg;
-
-    NE_CameraUse(Scene->Camera);
-
-    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_NONE, NE_FOG_ENABLE);
-
-    for (const auto &m : Scene->models) {
-        m->draw();
-    }
-
-    vec3 CameraRight_worldspace = {
-        f32tofloat(Scene->Camera->matrix.m[0]),
-        f32tofloat(Scene->Camera->matrix.m[4]),
-        f32tofloat(Scene->Camera->matrix.m[8]),
-    };
-
-    vec3 CameraUp_worldspace = {
-        f32tofloat(Scene->Camera->matrix.m[1]),
-        f32tofloat(Scene->Camera->matrix.m[5]),
-        f32tofloat(Scene->Camera->matrix.m[9]),
-    };
-
-    vec3 CameraPos = {
-        f32tofloat(Scene->Camera->from[0]),
-        f32tofloat(Scene->Camera->from[1]),
-        f32tofloat(Scene->Camera->from[2]),
-    };
-
-    for (const auto &b : Scene->billboards) {
-        b->draw(CameraRight_worldspace, CameraUp_worldspace);
-    }
-
-    char s[32] = {0};
-    snprintf(s, 32, "Polygons: %d    ", NE_GetPolygonCount());
-
-    NF_WriteText(1, 0, 0, 1, s);
-    NF_UpdateTextLayers();
+    Scene *scene = (Scene *)arg;
+    scene->draw();
 }
 
 void WaitLoop(void) {
@@ -73,20 +33,15 @@ void WaitLoop(void) {
         swiWaitForVBlank();
 }
 
-void LoadAndSetupGraphics3D(SceneData *Scene) {
+void LoadAndSetupGraphics3D(void) {
     NE_Init3D();
     NE_TextureSystemReset(0, 0, NE_VRAM_AB);
-
-    Scene->Camera = NE_CameraCreate();
 
     // Setup light
     NE_LightSet(0, NE_White, 0, -1, -1);
 
     // Setup background color
     NE_ClearColorSet(NE_Black, 31, 63);
-
-    // Setup camera
-    NE_CameraSet(Scene->Camera, 6, 3, -4, 0, 3, 0, 0, 1, 0);
 }
 
 void LoadAndSetupGraphics2D(void) {
@@ -106,117 +61,7 @@ void LoadAndSetupGraphics2D(void) {
     NF_CreateTextLayer(1, 0, 0, "normal");
 }
 
-void render_cell(SceneData *scene, const ESMRecord &cell, ESM &esm) {
-    auto it = cell.begin();
-    auto end = cell.end();
-
-    int nb_rendered = 0;
-    int nb_meshes = 0;
-    int nb_skipped = 0;
-
-    for (; it != end; it++) {
-        if (it->name != "FRMR")
-            continue;
-
-        // Get referenced record by name.
-        it++;
-        assert(it->name == "NAME");
-
-        auto ref = esm.getRecordByName(it->data_as_string());
-
-        auto ref_it = ref->begin();
-        auto ref_end = ref->end();
-        if (ref_it->name != "NAME")
-            continue;
-
-        // Get model name and convert it to our naming scheme.
-        ref_it++;
-        if (ref_it->name != "MODL")
-            continue;
-
-        char model_name[32] = {0};
-        const char *asset_name = ref_it->data_as_string();
-
-        bool billboard = false;
-        while (!billboard && ref_it != ref_end) {
-            if (ref_it->name == "ITEX") {
-                asset_name = ref_it->data_as_string();
-                billboard = true;
-            } else
-                ref_it++;
-        }
-
-        fprintf(stderr, "Processing model %s...\n", asset_name);
-
-        for (int i = 0; asset_name[i]; i++) {
-            if (billboard && asset_name[i] == '.') {
-                model_name[i] = 0;
-                break;
-            }
-            model_name[i] = tolower(asset_name[i]);
-        }
-
-        auto copy = it;
-        while (it->name != "DATA") {
-            if (it->name == "FRMR") {
-                fprintf(stderr, "PROBLEM!\n");
-                it.offset = copy.offset;
-                continue;
-            }
-            copy.offset = it.offset;
-            it++;
-        }
-
-        auto data = it->data_as<CELL::DATA_FRMR>();
-
-        if (billboard) {
-            std::string model_path = "icons/";
-            model_path += model_name;
-            model_path += ".img.bin";
-            scene->billboards.push_back(std::make_unique<BillBoard>(
-                model_path, data.pos_x, data.pos_y, data.pos_z, 0.5));
-            fprintf(stderr, "> rendered as billboard.\n");
-            continue;
-        }
-
-        std::string model_path("meshes/");
-        model_path += model_name;
-
-        auto nif = Nif(model_path)
-                       .with_pos(data.pos_x, data.pos_y, data.pos_z)
-                       .with_rot(data.rot_x, data.rot_y, data.rot_z);
-
-        auto imported = nif.import(scene->models);
-        if (imported == 0) {
-            nb_skipped++;
-            fprintf(stderr, "> skipped.\n");
-        } else {
-            nb_meshes += imported;
-            nb_rendered++;
-            fprintf(stderr, "> rendered (%d meshes).\n", imported);
-        }
-    }
-
-    fprintf(stderr, "Rendered %d models and %d meshes, skipped %d.\n",
-            nb_rendered, nb_meshes, nb_skipped);
-}
-
-void render_nif(SceneData &scene, float pos, float rot) {
-    // Nif nif("meshes/i\\in_prison_ship.nif");
-    // auto nif = Nif("meshes/b\\b_n_redguard_f_head_03.nif")
-    // auto nif = Nif("meshes/w\\w_art_cleaverstfelms.nif")
-    auto nif = Nif("meshes/i\\in_hlaalu_room_corner.nif")
-                   // auto nif = Nif("meshes/i\\in_redoran_l_corner_01.nif")
-                   .with_pos(pos, 0, 0)
-                   .with_rot(0, rot, 0);
-    auto nb = nif.import(scene.models);
-
-    fprintf(stderr, "Imported %zu meshes.\n", nb);
-}
-
 int main(int argc, char *argv[]) {
-    SceneData Scene;
-
     // Initialize nitroFS before doing anything else
     NF_Set2D(0, 0);
     NF_Set2D(1, 0);
@@ -245,8 +90,10 @@ int main(int argc, char *argv[]) {
     irqSet(IRQ_HBLANK, NE_HBLFunc);
 
     // Load and setup graphics
-    LoadAndSetupGraphics3D(&Scene);
+    LoadAndSetupGraphics3D();
     LoadAndSetupGraphics2D();
+
+    Scene scene;
 
     touchPosition touch = {0};
     touchPosition refPos = {0};
@@ -255,18 +102,10 @@ int main(int argc, char *argv[]) {
 
     auto morrowind_esm = std::make_unique<ESM>("Morrowind.esm");
 
-    // Imperial Prison Ship: nb 20793 / offset 0x3b480ad
-    auto ship = morrowind_esm->getRecordAtOffset(0x3b480ad);
-    auto tes3 = morrowind_esm->getRecordAtOffset(0);
-
-    char s[32] = {0};
-
     // Caius Cosades' home: 20247 @ 0x0379f5bb
     morrowind_esm->fillROIndex();
     auto caius = morrowind_esm->getRecordAtOffset(0x0379f5bb);
-    render_cell(&Scene, *caius, *morrowind_esm);
-
-    // render_nif(Scene, 0, 0);
+    scene.load_cell(*morrowind_esm, *caius);
 
     auto speed = 0.05;
 
@@ -289,12 +128,12 @@ int main(int argc, char *argv[]) {
             if (refPos.px && refPos.py) {
                 int y = (refPos.px - touch.px);
                 int pitch = (refPos.py - touch.py);
-                NE_CameraRotateFree(Scene.Camera, pitch, y, 0);
+                NE_CameraRotateFree(scene.player->cam, pitch, y, 0);
             }
         } else if (keys & KEY_L) {
-            NE_CameraRotateFree(Scene.Camera, 0, -3, 0);
+            NE_CameraRotateFree(scene.player->cam, 0, -3, 0);
         } else if (keys & KEY_R) {
-            NE_CameraRotateFree(Scene.Camera, 0, 3, 0);
+            NE_CameraRotateFree(scene.player->cam, 0, 3, 0);
         }
 
         refPos = touch;
@@ -306,29 +145,17 @@ int main(int argc, char *argv[]) {
             NE_SwapScreens();
 
         if (keys & KEY_RIGHT)
-            NE_CameraMoveFree(Scene.Camera, 0, speed, 0);
+            NE_CameraMoveFree(scene.player->cam, 0, speed, 0);
         if (keys & KEY_LEFT)
-            NE_CameraMoveFree(Scene.Camera, 0, -speed, 0);
+            NE_CameraMoveFree(scene.player->cam, 0, -speed, 0);
         if (keys & KEY_UP)
-            NE_CameraMoveFree(Scene.Camera, speed, 0, 0);
+            NE_CameraMoveFree(scene.player->cam, speed, 0, 0);
         if (keys & KEY_DOWN)
-            NE_CameraMoveFree(Scene.Camera, -speed, 0, 0);
+            NE_CameraMoveFree(scene.player->cam, -speed, 0, 0);
         if (keys & KEY_X)
-            NE_CameraMoveFree(Scene.Camera, 0, 0, speed);
+            NE_CameraMoveFree(scene.player->cam, 0, 0, speed);
         if (keys & KEY_Y)
-            NE_CameraMoveFree(Scene.Camera, 0, 0, -speed);
-
-        if (keys & KEY_A)
-            speed += 0.05;
-
-        if (keys & KEY_B) {
-            speed -= 0.05;
-            if (speed < 0.05)
-                speed = 0.05;
-        }
-
-        snprintf(s, 32, "speed: %f", speed);
-        NF_WriteText(1, 0, 1, 4, s);
+            NE_CameraMoveFree(scene.player->cam, 0, 0, -speed);
 
         // Refresh shadow OAM copy
         NF_SpriteOamSet(1);
@@ -336,7 +163,7 @@ int main(int argc, char *argv[]) {
         // NE_FogEnable(5, NE_White, 31, 2, 0x7C00);
 
         // Draw 3D scene
-        NE_ProcessArg(Draw3DScene, &Scene);
+        NE_ProcessArg(Draw3DScene, &scene);
     }
 
     return 0;
