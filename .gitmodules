@@ -1,0 +1,3 @@
+[submodule "architectds"]
+	path = architectds
+	url = git@github.com:AntonioND/architectds.git
