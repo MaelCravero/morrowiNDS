@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +17,7 @@
 #include "esm/esm.h"
 #include "esm/misc.h"
 #include "esm/stat.h"
+#include "fs.h"
 #include "model.h"
 #include "nds/touch.h"
 #include "nf.h"
@@ -35,6 +37,7 @@ void WaitLoop(void) {
 
 void LoadAndSetupGraphics3D(void) {
     NE_Init3D();
+    NE_InitConsole();
     NE_TextureSystemReset(0, 0, NE_VRAM_AB);
 
     // Setup light
@@ -100,7 +103,7 @@ int main(int argc, char *argv[]) {
 
     consoleDebugInit(DebugDevice_NOCASH);
 
-    auto morrowind_esm = std::make_unique<ESM>("Morrowind.esm");
+    auto morrowind_esm = std::make_unique<ESM>(fs::files_dir / "Morrowind.esm");
 
     // Caius Cosades' home: 20247 @ 0x0379f5bb
     morrowind_esm->fillROIndex();
@@ -119,6 +122,8 @@ int main(int argc, char *argv[]) {
         oamUpdate(&oamSub);
 
         // Start processing a new frame after the 2D elements have been updated.
+
+        printf("\x1b[0;0H\n\tHello World!");
 
         scanKeys();
         uint32_t keys = keysHeld();

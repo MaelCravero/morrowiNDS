@@ -10,7 +10,7 @@ struct Model {
     ~Model();
 
     bool setMesh(const char *path);
-    void setTexture(const char *path, int size_x, int size_y);
+    void setTexture(const char *path);
     void draw() const;
 
     void setPos(float x, float y, float z);

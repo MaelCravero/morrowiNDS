@@ -8,11 +8,11 @@ BillBoard::BillBoard(std::string texture_path, float pos_x, float pos_y,
     // Pos is the bottom center of the asset. Set correct center.
     center_pos.y += size / 2;
 
-    if (NE_MaterialTexLoadFAT(material, NE_A1RGB5, 32, 32,
+    if (NE_MaterialTexLoadGRF(material, nullptr,
                               (NE_TextureFlags)(NE_TEXGEN_TEXCOORD |
                                                 NE_TEXTURE_COLOR0_TRANSPARENT),
                               texture_path.c_str()) == 0)
-        fprintf(stderr, "[ERROR] Could not load icon: %s\n",
+        fprintf(stderr, "\n[ERROR] Could not load icon: %s\n",
                 texture_path.c_str());
 }
 

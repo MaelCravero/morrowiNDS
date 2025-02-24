@@ -29,10 +29,12 @@ bool Model::setMesh(const char *path) {
     return true;
 }
 
-void Model::setTexture(const char *path, int size_x, int size_y) {
+void Model::setTexture(const char *path) {
     material = NE_MaterialCreate();
-    if (NE_MaterialTexLoadFAT(material, NE_A1RGB5, size_x, size_y,
-                              NE_TEXGEN_TEXCOORD, path) == 0) {
+    if (NE_MaterialTexLoadGRF(
+            material, nullptr,
+            (NE_TextureFlags)(NE_TEXTURE_WRAP_S | NE_TEXTURE_WRAP_T),
+            path) == 0) {
         fprintf(stderr, "[ERROR] Could not load texture %s\n", path);
     }
     NE_ModelSetMaterial(model, material);

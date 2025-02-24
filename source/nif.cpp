@@ -5,6 +5,7 @@
 #include <fstream>
 #include <memory>
 
+#include "fs.h"
 #include "model.h"
 
 Nif &Nif::with_pos(float x, float y, float z) {
@@ -28,25 +29,26 @@ Nif &Nif::with_rot(float x, float y, float z) {
 unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
     unsigned nb_imported_meshes = 0;
     std::ifstream input(path);
-    // assert(input.is_open());
-    auto meshes_dir = std::filesystem::path("meshes");
-    auto textures_dir = std::filesystem::path("textures");
+
+    if (!input.is_open()) {
+        fprintf(stderr, "[ERROR] Cannot open nif file %s\n", path.c_str());
+        return 0;
+    }
 
     std::string mesh;
     std::string texture;
-    unsigned size_x, size_y;
-    while (input >> std::quoted(mesh) >> std::quoted(texture) >> size_x >>
-           size_y) {
+    while (input >> std::quoted(mesh) >> std::quoted(texture)) {
         auto model = std::make_unique<Model>();
 
         // Altitude is Y in nitro-engine and Z in Morrowind. Swap the two.
         model->setPos(pos_x, pos_z, pos_y);
         model->setRot(rot_x, rot_z, rot_y);
 
-        auto path = meshes_dir / std::filesystem::path(mesh);
-        if (model->setMesh(path.c_str())) {
-            path = textures_dir / std::filesystem::path(texture);
-            model->setTexture(path.c_str(), size_x, size_y);
+        auto model_path = fs::model(mesh);
+        auto texture_path = fs::texture(texture);
+
+        if (model->setMesh(model_path.c_str())) {
+            model->setTexture(texture_path.c_str());
             v.emplace_back(std::move(model));
             nb_imported_meshes++;
         }

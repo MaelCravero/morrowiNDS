@@ -1,4 +1,6 @@
 build
+build.ninja
+.ninja*
 *.nds
 compile_commands.json
 .cache
@@ -13,6 +15,8 @@ compile_commands.json
 nitrofiles/meshes/*
 nitrofiles/textures/*
 nitrofiles/icons/*
+nitrofiles/icon.png
+nitrofiles/convert.png
 *.bin
 
 # Assets taken from .bsa, not to be pushed either

@@ -3,6 +3,7 @@
 #include "NECamera.h"
 
 #include "esm/cell.h"
+#include "fs.h"
 #include "nf.h"
 
 Scene::Scene()
@@ -74,20 +75,19 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &cell) {
         auto data = it->data_as<CELL::DATA_FRMR>();
 
         if (billboard) {
-            std::string model_path = "icons/";
-            model_path += model_name;
-            model_path += ".img.bin";
+            std::string icon(model_name);
+            icon += "_png.grf";
+
             billboards.push_back(std::make_unique<BillBoard>(
-                model_path, data.pos_x, data.pos_y, data.pos_z, 0.5));
+                fs::icon(icon), data.pos_x, data.pos_y, data.pos_z, 0.5));
             fprintf(stderr, " rendered as billboard.\n");
             nb_billboards++;
             continue;
         }
 
-        std::string model_path("meshes/");
-        model_path += model_name;
+        auto nif_path = fs::files_dir / model_name;
 
-        auto nif = Nif(model_path)
+        auto nif = Nif(nif_path)
                        .with_pos(data.pos_x, data.pos_y, data.pos_z)
                        .with_rot(data.rot_x, data.rot_y, data.rot_z);
 
@@ -105,6 +105,9 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &cell) {
     fprintf(stderr,
             "Rendered %d billboards, %d models (%d meshes), skipped %d.\n",
             nb_billboards, nb_rendered, nb_meshes, nb_skipped);
+
+    fprintf(stderr, "%d percent of texture RAM remaining.\n",
+            NE_TextureFreeMemPercent());
 
     return *this;
 }
