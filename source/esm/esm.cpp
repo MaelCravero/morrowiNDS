@@ -1,5 +1,4 @@
 #include "esm.h"
-#include "esm/tes3.h"
 #include "nf.h"
 
 #include <cstring>
@@ -10,37 +9,6 @@
 #include <cstdlib>
 #include <sys/stat.h>
 #include <unistd.h>
-
-#include "esm/cell.h"
-#include "esm/misc.h"
-#include "esm/skil.h"
-#include "esm/stat.h"
-#include "esm/tes3.h"
-
-void ESMSubRecord::dump() const {
-    auto diff = (size_t)data - (size_t)this;
-    fprintf(stderr,
-            "  %s(%d 0x%08x) @ %p (data: %p, offset %zu, val: %x %x %x %x)\n",
-            name.str().c_str(), size, size, this, data, diff, data[0], data[1],
-            data[2], data[3]);
-}
-
-void ESMRecord::dump() const {
-    fprintf(stderr, "%s(%ld 0x%08lx)\n", name.str().c_str(), size, size);
-
-    if (name == "TES3")
-        TES3::dump(this);
-    else if (name == "CELL")
-        CELL::dump(this);
-    else if (name == "MISC")
-        MISC::dump(this);
-    else if (name == "SKIL")
-        SKIL::dump(this);
-    else if (name == "STAT")
-        STAT::dump(this);
-    else
-        assert(false && "Unimplemented");
-}
 
 ESM::ESM(std::string filename) : filename(filename) {
     f = fopen(filename.c_str(), "r");

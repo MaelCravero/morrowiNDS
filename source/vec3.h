@@ -8,6 +8,7 @@ struct vec3 {
     float y;
     float z;
 
+    inline vec3() : x(0), y(0), z(0) {}
     inline vec3(float x, float y, float z) : x(x), y(y), z(z) {}
 
     inline vec3 operator+(const vec3 &other) {

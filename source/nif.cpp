@@ -26,7 +26,7 @@ Nif &Nif::with_rot(float x, float y, float z) {
     return *this;
 }
 
-unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
+unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) {
     unsigned nb_imported_meshes = 0;
     std::ifstream input(path);
 
@@ -34,6 +34,8 @@ unsigned Nif::import(std::vector<std::unique_ptr<Model>> &v) const {
         fprintf(stderr, "[ERROR] Cannot open nif file %s\n", path.c_str());
         return 0;
     }
+
+    input >> dim_x >> dim_y >> dim_z;
 
     std::string mesh;
     std::string texture;

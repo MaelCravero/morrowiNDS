@@ -1,9 +1,8 @@
 #include "billboard.h"
 
 // TODO resize billboards to be the same size as the mesh they replace.
-BillBoard::BillBoard(std::string texture_path, float pos_x, float pos_y,
-                     float pos_z, float size)
-    : material(NE_MaterialCreate()), center_pos(pos_x, pos_y, pos_z),
+BillBoard::BillBoard(std::string texture_path, vec3 pos, float size)
+    : material(NE_MaterialCreate()), center_pos(pos.x, pos.y, pos.z),
       size(size) {
     // Pos is the bottom center of the asset. Set correct center.
     center_pos.y += size / 2;

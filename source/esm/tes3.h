@@ -1,11 +1,10 @@
 #pragma once
 
 #include "esm/common.h"
-#include "esm/esm.h"
 
 // https://en.uesp.net/wiki/Morrowind_Mod:Mod_File_Format/TES3
 
-namespace TES3 {
+namespace tes3 {
     struct HEDR {
         float version;
         uint32_t flags;
@@ -13,26 +12,41 @@ namespace TES3 {
         char description[256];
         uint32_t nb_following_records;
 
-        void dump() const {
-            DUMP_FIELD("Version: %f", version);
-            DUMP_FIELD("Flags: 0x%08lx", flags);
-            DUMP_FIELD("Company: %s", company);
-            DUMP_FIELD("Description: %s", description);
-            DUMP_FIELD("Nb records: %ld", nb_following_records);
+        void dump(std ::string id) const {
+            SUBFIELD_START();
+            DUMP_FIELD(version);
+            DUMP_FIELD_HEX(flags);
+            DUMP_FIELD(company);
+            DUMP_FIELD(description);
+            DUMP_FIELD(nb_following_records);
+            SUBFIELD_END();
         }
     };
 
-    // TODO MAST
-    // TODO DATA
+    struct MasterData {
+        std::string filename;
+        uint64_t size_of_previous_master_file;
 
-    inline void dump(const ESMRecord *r) {
-        assert(r->name == "TES3");
-
-        for (const ESMSubRecord *field : *r) {
-            field->dump();
-
-            DUMP(HEDR)
-            DUMP_DEFAULT()
+        MasterData(ESMRecord::iterator &field) {
+            FIELD("MAST", filename);
+            FIELD("DATA", size_of_previous_master_file);
         }
-    }
-} // namespace TES3
+
+        void dump(std ::string id) const {
+            SUBFIELD_START();
+            DUMP_FIELD(filename);
+            DUMP_FIELD(size_of_previous_master_file);
+            SUBFIELD_END();
+        }
+    };
+
+    WITH(HEDR, HEDR, header)
+    WITH_VEC(MAST, MasterData, masters)
+
+    struct TES3 : R<with_HEDR, with_vec_MAST> {
+        CTOR(TES3)
+    };
+
+} // namespace tes3
+
+using TES3 = tes3::TES3;

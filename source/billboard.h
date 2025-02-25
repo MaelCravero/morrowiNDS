@@ -10,8 +10,7 @@
 
 /// 2D images in the 3D space, always facing the camera.
 struct BillBoard {
-    BillBoard(std::string texture_path, float pos_x, float pos_y, float pos_z,
-              float size);
+    BillBoard(std::string texture_path, vec3 pos, float size);
     void draw(vec3 right, vec3 up);
 
     NE_Material *material;

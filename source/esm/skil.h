@@ -1,55 +1,33 @@
 #pragma once
 
 #include "esm/common.h"
-#include "esm/esm.h"
-#include <cstring>
 
 // https://en.uesp.net/wiki/Morrowind_Mod:Mod_File_Format/SKIL
 
-namespace SKIL {
-
-    struct INDX {
-        uint32_t index;
-
-        void dump() const { DUMP_FIELD("Index: %ld", index); }
-    };
-
+namespace skil {
     struct SKDT {
         uint32_t attribute;
         uint32_t specialization;
         float use_values[4];
 
-        void dump() const {
-            DUMP_FIELD("Attribute: %ld", attribute);
-            DUMP_FIELD("Specialization: %ld", specialization);
-            DUMP_FIELD("Use values: %f/%f/%f/%f", use_values[0], use_values[1],
-                       use_values[2], use_values[3]);
+        void dump(std ::string id) const {
+            SUBFIELD_START();
+            DUMP_FIELD(attribute);
+            DUMP_FIELD(specialization);
+            DUMP_CUSTOM("use_values", "%f / %f / %f / %f", use_values[0],
+                        use_values[1], use_values[2], use_values[3]);
+            SUBFIELD_END();
         }
     };
 
-    inline void dump(const ESMRecord *r) {
-        assert(r->name == "SKIL");
+    WITH(INDX, uint32_t, index)
+    WITH(SKDT, SKDT, data)
+    WITH_OPT(DESC, std::string, description)
 
-        for (const ESMSubRecord *field : *r) {
-            field->dump();
+    struct SKIL : R<with_INDX, with_SKDT, with_opt_DESC> {
+        CTOR(SKIL)
+    };
 
-            DUMP(INDX)
-            DUMP(SKDT)
-            if (field->name == "DESC") {
-                // Cannot print more than ~100 chars at a time, so split the
-                // description.
-                int remaining = field->size;
-                const char *bytes = reinterpret_cast<const char *>(field->data);
-                char *s = (char *)calloc(101, sizeof(char));
-                while (remaining > 0) {
-                    memcpy(s, bytes, std::min(remaining, 100));
-                    fprintf(stderr, "    \"%s\"\n", s);
-                    remaining -= 100;
-                    bytes += 100;
-                }
-                free(s);
-            } else
-                DUMP_DEFAULT()
-        }
-    }
-} // namespace SKIL
+} // namespace skil
+
+using SKIL = skil::SKIL;

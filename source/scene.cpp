@@ -7,99 +7,69 @@
 #include "nf.h"
 
 Scene::Scene()
-    : player(std::make_unique<Player>(0, 0, 0)), models(), billboards() {}
+    : player(std::make_unique<Player>(0, 0, 0)), models(), billboards(),
+      interactables() {}
 
-Scene &Scene::load_cell(ESM &esm, const ESMRecord &cell) {
-    auto it = cell.begin();
-    auto end = cell.end();
+Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
+    CELL cell(r);
+    fprintf(stderr, "Cell: %s\n", cell.get_id()->c_str());
 
     int nb_rendered = 0;
     int nb_meshes = 0;
     int nb_skipped = 0;
     int nb_billboards = 0;
 
-    for (; it != end; it++) {
-        if (it->name != "FRMR")
+    for (auto ref : cell.persistent_refs) {
+        fprintf(stderr, "Ignoring persistent ref %s\n", ref.id.c_str());
+    }
+
+    for (auto ref : cell.moved_refs) {
+        // TODO
+        (void)ref;
+    }
+
+    for (auto ref : cell.temp_refs) {
+        fprintf(stderr, "Processing temp ref %s...", ref.id.c_str());
+
+        auto record = esm.getRecordByName(ref.id);
+        auto object = record->parse();
+
+        if (!object) {
+            fprintf(stderr, " could not parse record.\n");
             continue;
-
-        // Get referenced record by name.
-        it++;
-        assert(it->name == "NAME");
-
-        auto ref = esm.getRecordByName(it->data_as_string());
-
-        auto ref_it = ref->begin();
-        auto ref_end = ref->end();
-        if (ref_it->name != "NAME")
-            continue;
-
-        // Get model name and convert it to our naming scheme.
-        ref_it++;
-        if (ref_it->name != "MODL")
-            continue;
-
-        char model_name[32] = {0};
-        const char *asset_name = ref_it->data_as_string();
-
-        // If this object has an icon, we want to render it as a billboard.
-        bool billboard = false;
-        while (!billboard && ref_it != ref_end) {
-            if (ref_it->name == "ITEX") {
-                asset_name = ref_it->data_as_string();
-                billboard = true;
-            } else
-                ref_it++;
         }
 
-        fprintf(stderr, "Processing model %s...", asset_name);
+        if (object->get_icon()) {
+            auto icon = fs::icon(*object->get_icon());
 
-        for (int i = 0; asset_name[i]; i++) {
-            if (billboard && asset_name[i] == '.') {
-                model_name[i] = 0;
-                break;
-            }
-            model_name[i] = tolower(asset_name[i]);
-        }
+            billboards.push_back(
+                std::make_unique<BillBoard>(icon, ref.ref_position->pos, 0.5));
 
-        auto copy = it;
-        while (it->name != "DATA") {
-            if (it->name == "FRMR") {
-                fprintf(stderr, "\n[ERROR] Could not find reference data!\n");
-                it.offset = copy.offset;
-                continue;
-            }
-            copy.offset = it.offset;
-            it++;
-        }
-
-        auto data = it->data_as<CELL::DATA_FRMR>();
-
-        if (billboard) {
-            std::string icon(model_name);
-            icon += "_png.grf";
-
-            billboards.push_back(std::make_unique<BillBoard>(
-                fs::icon(icon), data.pos_x, data.pos_y, data.pos_z, 0.5));
             fprintf(stderr, " rendered as billboard.\n");
             nb_billboards++;
+
             continue;
         }
 
-        auto nif_path = fs::files_dir / model_name;
+        if (object->get_model()) {
+            auto nif = Nif(fs::nif(*object->get_model()))
+                           .with_pos(ref.ref_position->pos)
+                           .with_rot(ref.ref_position->rot);
 
-        auto nif = Nif(nif_path)
-                       .with_pos(data.pos_x, data.pos_y, data.pos_z)
-                       .with_rot(data.rot_x, data.rot_y, data.rot_z);
+            auto imported = nif.import(models);
+            if (imported == 0) {
+                nb_skipped++;
+                fprintf(stderr, " skipped.\n");
+            } else {
+                nb_meshes += imported;
+                nb_rendered++;
+                fprintf(stderr, " rendered (%d meshes).\n", imported);
+            }
 
-        auto imported = nif.import(models);
-        if (imported == 0) {
-            nb_skipped++;
-            fprintf(stderr, " skipped.\n");
-        } else {
-            nb_meshes += imported;
-            nb_rendered++;
-            fprintf(stderr, " rendered (%d meshes).\n", imported);
+            continue;
         }
+
+        fprintf(stderr, " unsupported.\n");
     }
 
     fprintf(stderr,
@@ -112,7 +82,7 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &cell) {
     return *this;
 }
 
-Scene &Scene::load_nif(const Nif &nif) {
+Scene &Scene::load_nif(Nif &nif) {
     auto nb = nif.import(models);
     fprintf(stderr, "Imported %zu meshes.\n", nb);
 

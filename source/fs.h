@@ -21,8 +21,19 @@ namespace fs {
     static const std::filesystem::path icons_dir("icons");
 
     namespace {
-        inline void sanitize(std::string &s) {
+        inline void lower_case(std::string &s) {
+            std::transform(s.begin(), s.end(), s.begin(),
+                           [](char c) { return std::tolower(c); });
+        }
+
+        inline std::filesystem::path sanitize_png(std::string &s) {
             std::replace(s.begin(), s.end(), '\\', '_');
+            lower_case(s);
+            std::filesystem::path p(s);
+            p.replace_extension();
+            p += "_png.grf";
+
+            return p;
         }
     } // namespace
 
@@ -31,16 +42,16 @@ namespace fs {
     }
 
     inline std::filesystem::path texture(std::string t) {
-        sanitize(t);
-        std::filesystem::path p(t);
-        p.replace_extension();
-        p += "_png.grf";
-        return textures_dir / p;
+        return textures_dir / sanitize_png(t);
     }
 
     inline std::filesystem::path icon(std::string i) {
-        sanitize(i);
-        return icons_dir / i;
+        return icons_dir / sanitize_png(i);
+    }
+
+    inline std::filesystem::path nif(std::string m) {
+        lower_case(m);
+        return files_dir / m;
     }
 
 }; // namespace fs

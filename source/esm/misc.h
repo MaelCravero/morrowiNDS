@@ -1,37 +1,30 @@
 #pragma once
 
 #include "esm/common.h"
-#include "esm/esm.h"
 
 // https://en.uesp.net/wiki/Morrowind_Mod:Mod_File_Format/MISC
 
-namespace MISC {
-    // Misc Data
+namespace misc {
     struct MCDT {
         float weight;
         uint32_t value;
         uint32_t unknown; // appears to be unused.
 
-        inline void dump() const {
-            DUMP_FIELD("Weight: %f", weight);
-            DUMP_FIELD("Value: %ld", value);
-            DUMP_FIELD("(unused) : 0x%lx", unknown);
+        void dump(std::string id) const {
+            SUBFIELD_START();
+            DUMP_FIELD(weight);
+            DUMP_FIELD(value);
+            DUMP_FIELD(unknown);
+            SUBFIELD_END();
         }
     };
 
-    inline void dump(const ESMRecord *r) {
-        assert(r->name == "MISC");
+    WITH(MCDT, MCDT, data)
 
-        for (const auto *field : *r) {
-            field->dump();
+    struct MISC : R<with_NAME, with_MODL, with_opt_FNAM, with_MCDT,
+                    with_opt_SCRI, with_opt_ITEX> {
+        CTOR(MISC)
+    };
+} // namespace misc
 
-            DUMP(MCDT)
-            DUMP_ZSTRING(NAME)
-            DUMP_ZSTRING(MODL)
-            DUMP_ZSTRING(FNAM)
-            DUMP_ZSTRING(SCRI)
-            DUMP_ZSTRING(ITEX)
-            DUMP_DEFAULT()
-        }
-    }
-} // namespace MISC
+using MISC = misc::MISC;

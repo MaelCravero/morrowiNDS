@@ -127,8 +127,18 @@ def process_nif(nif_path: Path) -> list[MeshMeta]:
     # Save the selection of all parts of the nif for iteration.
     selection = bpy.context.selected_objects
 
+    # Bounding box dimensions
+    dim_x = 0
+    dim_y = 0
+    dim_z = 0
+
     meta = []
     for obj in selection:
+        # Include this object in bounding box
+        dim_x = max(dim_x, SCALE * obj.dimensions.x)
+        dim_y = max(dim_y, SCALE * obj.dimensions.y)
+        dim_z = max(dim_z, SCALE * obj.dimensions.z)
+
         if obj.type != "MESH":
             continue
 
@@ -179,11 +189,14 @@ def process_nif(nif_path: Path) -> list[MeshMeta]:
         # Fill metadata list for this mesh
         meta.append(MeshMeta(name, texture_name))
 
-    return meta
+    return (dim_x, dim_y, dim_z), meta
 
 
-def write_metadata(nif_path: Path, metadata: MeshMeta):
+def write_metadata(
+    nif_path: Path, dims: tuple[float, float, float], metadata: MeshMeta
+):
     with open(BUILD_MESHES / nif_path.name, "w") as f:
+        f.write(f"{dims[0]:.2f} {dims[1]:.2f} {dims[2]:.2f}\n")
         for m in metadata:
             f.write(f'"{m.name}"\n')
             f.write(f'"{m.texture}"\n')
@@ -208,8 +221,8 @@ def convert_assets():
 
         for mesh in data["meshes"]:
             mesh_path = MESHES_DIR / mesh
-            metadata = process_nif(mesh_path)
-            write_metadata(mesh_path, metadata)
+            dims, metadata = process_nif(mesh_path)
+            write_metadata(mesh_path, dims, metadata)
             textures.update({m.texture for m in metadata})
 
         for texture in textures:
