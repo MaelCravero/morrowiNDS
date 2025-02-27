@@ -2,10 +2,12 @@
 
 #include "NECamera.h"
 
+#include "billboard.h"
 #include "bounding-box.h"
 #include "esm/cell.h"
 #include "fs.h"
 #include "nf.h"
+#include "vec3.h"
 #include <cmath>
 #include <optional>
 
@@ -68,7 +70,7 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r,
                            .with_pos(ref.ref_position->pos)
                            .with_rot(ref.ref_position->rot);
 
-            auto imported = nif.import(*this);
+            auto imported = nif.import(*this, object->get_name());
             if (imported == 0) {
                 nb_skipped++;
                 fprintf(stderr, " no meshes, skipped.\n");
@@ -96,11 +98,38 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r,
     return *this;
 }
 
-Scene &Scene::load_nif(Nif &nif) {
-    auto nb = nif.import(*this);
+Scene &Scene::load_nif(Nif &nif, const std::string *s) {
+    auto nb = nif.import(*this, s);
     fprintf(stderr, "Imported %zu meshes.\n", nb);
 
     return *this;
+}
+
+std::optional<EngineVec3> Scene::check_interactables() const {
+    // We want to check if the player is looking at an interactable.
+    // Check for a specific distance along the camera vector for intersections
+    // with the vector.
+
+    auto cam_pos = player->camera_from();
+    auto cam = (player->camera_to() - player->camera_from()).normalize();
+
+    for (float distance = 0.5; distance < 1.5; distance += 0.1) {
+        for (auto &i : interactables) {
+            if (i.bb->center_pos.distance_to(cam_pos) > 5)
+                continue;
+
+            auto p = cam_pos + cam * distance;
+
+            if (i.bb->contains(p)) {
+                // Found!
+                printf("\x1b[0;0H\n\t%s", i.name.c_str());
+                return p;
+            }
+        }
+    }
+
+    printf("\x1b[0;0H\n\t                                   ");
+    return std::nullopt;
 }
 
 void Scene::draw() const {
@@ -118,6 +147,14 @@ void Scene::draw() const {
     for (const auto &b : billboards) {
         b->draw(cam_right, cam_up);
     }
+
+    auto pos = check_interactables();
+    if (pos.has_value()) {
+        // fprintf(stderr, "drawing at %s\n", pos->to_string().c_str());
+        BillBoard(NE_Blue, *pos, 0.1).draw(cam_right, cam_up);
+    }
+
+    // BillBoard(NE_Red, player->camera_to(), 0.1).draw(cam_right, cam_up);
 
     if (show_bounding_boxes) {
         NE_PolyFormat(0, 0, NE_LIGHT_0, NE_CULL_NONE, NE_FOG_ENABLE);

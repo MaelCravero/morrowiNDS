@@ -9,6 +9,7 @@ struct dim3 {
     float x;
     float y;
     float z;
+    dim3 operator*(float f) const { return {f * x, f * y, f * z}; }
 };
 
 /// The ESM data and engine use different coordinate systems. Specialize and
@@ -60,7 +61,7 @@ template <VectorSpace VS> struct rot3 {
     rot3(T x, T y, T z) : x(x), y(y), z(z) {}
     rot3(float x, float y, float z) : x{x}, y{y}, z{z} {}
 
-    rot3 operator-() { return {-x, -y, -z}; }
+    rot3 operator-() const { return {-x, -y, -z}; }
 
     T x;
     T y;
@@ -102,6 +103,14 @@ template <VectorSpace SP> struct vec3 {
         return x * other.x + y * other.y + z * other.z;
     }
 
+    inline vec3 cross_product(vec3 other) {
+        return {
+            y * other.z - z * other.y,
+            z * other.x - x * other.z,
+            x * other.y - y * other.x,
+        };
+    }
+
     inline float norm() { return std::sqrt(x * x + y * y + z * z); }
 
     // This could use stronger typing.
@@ -124,7 +133,7 @@ template <VectorSpace SP> struct vec3 {
         };
     }
 
-    inline vec3 rotate_around_origin(ESMRot3 rot) {
+    inline vec3 rotate_around_origin(const ESMRot3 &rot) {
         // Rotations must be inverted, and y and z need to be swapped.
         radian a = -rot.x;
         radian b = -rot.z;

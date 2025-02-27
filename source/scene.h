@@ -20,19 +20,18 @@ struct Scene {
 
     Scene &load_cell(ESM &esm, const ESMRecord &cell,
                      std::optional<load_filter> filter = std::nullopt);
-    Scene &load_nif(Nif &nif);
+    Scene &load_nif(Nif &nif, const std::string *name = nullptr);
 
-    void check_interactables() const;
+    std::optional<EngineVec3> check_interactables() const;
     void draw() const;
 
     std::unique_ptr<Player> player;
     std::vector<std::unique_ptr<Model>> models;
     std::vector<std::unique_ptr<BillBoard>> billboards;
-    std::vector<std::unique_ptr<BoundingBox>> bounding_boxes;
+    std::vector<std::shared_ptr<BoundingBox>> bounding_boxes;
 
     struct Interactable {
-        EngineVec3 pos;
-        dim3 dims;
+        std::shared_ptr<BoundingBox> bb;
         std::string name;
     };
 

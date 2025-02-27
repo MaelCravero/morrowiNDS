@@ -18,19 +18,32 @@ struct BoundingBox {
     void compute_box();
     void draw() const;
 
+    bool contains(EngineVec3 point) const;
+
     EngineVec3 center_pos;
     ESMRot3 rot;
     dim3 dims;
 
-    // x, y, z:
-    // forward/backward, up/down, left/right
+  private:
+    // x, y, z: forward/backward, up/down, left/right
+
+    // Box corners.
     EngineVec3 fbl;
     EngineVec3 fbr;
     EngineVec3 ftl;
     EngineVec3 ftr;
-
     EngineVec3 bbl;
     EngineVec3 bbr;
     EngineVec3 btl;
     EngineVec3 btr;
+
+    // Box axes.
+    EngineVec3 dx;
+    EngineVec3 dy;
+    EngineVec3 dz;
+
+    // Face normals.
+    EngineVec3 nx;
+    EngineVec3 ny;
+    EngineVec3 nz;
 };
