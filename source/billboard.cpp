@@ -2,7 +2,7 @@
 
 // TODO resize billboards to be the same size as the mesh they replace.
 BillBoard::BillBoard(std::string texture_path, EngineVec3 pos, float size)
-    : material(NE_MaterialCreate()), center_pos(pos), size(size) {
+    : material(NE_MaterialCreate()), center_pos(pos), size(size), color() {
     // Pos is the bottom center of the asset. Set correct center.
     center_pos.y += size / 2;
 
@@ -12,6 +12,12 @@ BillBoard::BillBoard(std::string texture_path, EngineVec3 pos, float size)
                               texture_path.c_str()) == 0)
         fprintf(stderr, "\n[ERROR] Could not load icon: %s\n",
                 texture_path.c_str());
+}
+
+BillBoard::BillBoard(uint32_t color, EngineVec3 pos, float size)
+    : material(NE_MaterialCreate()), center_pos(pos), size(size), color(color) {
+    // Pos is the bottom center of the asset. Set correct center.
+    center_pos.y += size / 2;
 }
 
 void BillBoard::draw(EngineVec3 right, EngineVec3 up) {
@@ -26,16 +32,24 @@ void BillBoard::draw(EngineVec3 right, EngineVec3 up) {
 
     // Draw billboard
     NE_PolyBegin(GL_QUAD);
-    NE_PolyTexCoord(32, 0);
+    if (color)
+        NE_PolyColor(color);
+
+    if (!color)
+        NE_PolyTexCoord(32, 0);
+
     NE_PolyVertex(tl.x, tl.y, tl.z);
 
-    NE_PolyTexCoord(0, 0);
+    if (!color)
+        NE_PolyTexCoord(0, 0);
     NE_PolyVertex(tr.x, tr.y, tr.z);
 
-    NE_PolyTexCoord(0, 32);
+    if (!color)
+        NE_PolyTexCoord(0, 32);
     NE_PolyVertex(br.x, br.y, br.z);
 
-    NE_PolyTexCoord(32, 32);
+    if (!color)
+        NE_PolyTexCoord(32, 32);
     NE_PolyVertex(bl.x, bl.y, bl.z);
     NE_PolyEnd();
 

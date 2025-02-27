@@ -9,7 +9,7 @@
 #include "model.h"
 #include "scene.h"
 
-unsigned Nif::import(Scene &scene) {
+unsigned Nif::import(Scene &scene, const std::string *name) {
     unsigned nb_imported_meshes = 0;
     std::ifstream input(path);
 
@@ -20,10 +20,14 @@ unsigned Nif::import(Scene &scene) {
 
     input >> dim_x >> dim_y >> dim_z;
 
-    auto bb = std::make_unique<BoundingBox>(to_engine(pos), rot,
+    auto bb = std::make_shared<BoundingBox>(to_engine(pos), rot,
                                             dim3{dim_x, dim_z, dim_y});
 
-    scene.bounding_boxes.push_back(std::move(bb));
+    scene.bounding_boxes.push_back(bb);
+
+    if (name) {
+        scene.interactables.push_back({bb, *name});
+    }
 
     std::string mesh;
     std::string texture;

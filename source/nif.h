@@ -36,7 +36,7 @@ struct Nif {
     float dim_y = 0;
     float dim_z = 0;
 
-    unsigned import(Scene &scene);
+    unsigned import(Scene &scene, const std::string *name = nullptr);
 
     ESMVec3 pos;
     ESMRot3 rot;
