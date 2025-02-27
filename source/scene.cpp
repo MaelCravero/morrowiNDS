@@ -2,15 +2,19 @@
 
 #include "NECamera.h"
 
+#include "bounding-box.h"
 #include "esm/cell.h"
 #include "fs.h"
 #include "nf.h"
+#include <cmath>
+#include <optional>
 
 Scene::Scene()
     : player(std::make_unique<Player>(0, 0, 0)), models(), billboards(),
       interactables() {}
 
-Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
+Scene &Scene::load_cell(ESM &esm, const ESMRecord &r,
+                        std::optional<load_filter> filter) {
     CELL cell(r);
     fprintf(stderr, "Cell: %s\n", cell.get_id()->c_str());
 
@@ -31,6 +35,11 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
     for (auto ref : cell.temp_refs) {
         fprintf(stderr, "Processing temp ref %s...", ref.id.c_str());
 
+        if (filter.has_value() && !filter.value()(ref.id)) {
+            fprintf(stderr, " filtered out.\n");
+            continue;
+        }
+
         auto record = esm.getRecordByName(ref.id);
         auto object = record->parse();
 
@@ -42,8 +51,8 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
         if (object->get_icon()) {
             auto icon = fs::icon(*object->get_icon());
 
-            billboards.push_back(
-                std::make_unique<BillBoard>(icon, ref.ref_position->pos, 0.5));
+            billboards.push_back(std::make_unique<BillBoard>(
+                icon, to_engine(ref.ref_position->pos), 0.5));
 
             fprintf(stderr, " rendered as billboard.\n");
             nb_billboards++;
@@ -52,14 +61,17 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
         }
 
         if (object->get_model()) {
+            ref.dump("ref");
+            object->dump();
+
             auto nif = Nif(fs::nif(*object->get_model()))
                            .with_pos(ref.ref_position->pos)
                            .with_rot(ref.ref_position->rot);
 
-            auto imported = nif.import(models);
+            auto imported = nif.import(*this);
             if (imported == 0) {
                 nb_skipped++;
-                fprintf(stderr, " skipped.\n");
+                fprintf(stderr, " no meshes, skipped.\n");
             } else {
                 nb_meshes += imported;
                 nb_rendered++;
@@ -76,6 +88,8 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
             "Rendered %d billboards, %d models (%d meshes), skipped %d.\n",
             nb_billboards, nb_rendered, nb_meshes, nb_skipped);
 
+    fprintf(stderr, "%zu interactables.\n", interactables.size());
+
     fprintf(stderr, "%d percent of texture RAM remaining.\n",
             NE_TextureFreeMemPercent());
 
@@ -83,7 +97,7 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r) {
 }
 
 Scene &Scene::load_nif(Nif &nif) {
-    auto nb = nif.import(models);
+    auto nb = nif.import(*this);
     fprintf(stderr, "Imported %zu meshes.\n", nb);
 
     return *this;
@@ -103,6 +117,12 @@ void Scene::draw() const {
 
     for (const auto &b : billboards) {
         b->draw(cam_right, cam_up);
+    }
+
+    if (show_bounding_boxes) {
+        NE_PolyFormat(0, 0, NE_LIGHT_0, NE_CULL_NONE, NE_FOG_ENABLE);
+        for (const auto &bb : bounding_boxes)
+            bb->draw();
     }
 
     char s[32] = {0};

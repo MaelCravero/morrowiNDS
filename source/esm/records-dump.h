@@ -65,8 +65,12 @@ inline void dump_field(std::string id, uint32_t value, bool hex = false) {
         D("%ld", value);
 }
 
-inline void dump_field(std::string id, vec3 value) {
+inline void dump_field(std::string id, ESMVec3 value) {
     D("{%.2f, %.2f, %.2f}", value.x, value.y, value.z);
+}
+
+inline void dump_field(std::string id, ESMRot3 value) {
+    D("{%.2f, %.2f, %.2f}", *value.x, *value.y, *value.z);
 }
 
 #define DUMP_FIELD(x) dump_field(#x, x)

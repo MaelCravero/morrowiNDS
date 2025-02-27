@@ -229,11 +229,14 @@ def convert_assets():
             texture_to_png(TEXTURES_DIR / texture)
 
 
-if "-c" not in sys.argv:
+if "-c" not in sys.argv and "-fast" not in sys.argv:
     for dir in all_build_dirs:
         dir.mkdir(exist_ok=True)
 
     convert_assets()
+
+if "-fast" in sys.argv:
+    sys.argv.remove("-fast")
 
 nitrofs = NitroFS()
 nitrofs.add_nitro_engine_obj(in_dirs=[str(BUILD_MODELS)], out_dir="models")

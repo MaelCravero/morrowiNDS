@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vec3.h"
 #include <memory>
 #include <optional>
 
@@ -12,12 +13,13 @@ struct Model {
     bool setMesh(const char *path);
     void setTexture(const char *path);
     void draw() const;
+    void draw_box() const;
 
-    void setPos(float x, float y, float z);
-    void setRot(float x, float y, float z);
+    void setPos(EngineVec3 p);
+    void setRot(EngineRot3 r);
 
-    static float model_scale;
-    static float coord_ratio;
+    EngineVec3 pos;
+    EngineRot3 rot;
 
     NE_Model *model;
     NE_Material *material;

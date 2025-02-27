@@ -1,8 +1,9 @@
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <memory>
-#include <stdio.h>
-#include <stdlib.h>
 #include <vector>
 
 #include <NEMain.h>
@@ -11,6 +12,7 @@
 #include <nds.h>
 
 #include "NECamera.h"
+#include "NEGeneral.h"
 #include "NEPolygon.h"
 #include "billboard.h"
 #include "esm/cell.h"
@@ -64,7 +66,22 @@ void LoadAndSetupGraphics2D(void) {
     NF_CreateTextLayer(1, 0, 0, "normal");
 }
 
-int main(int argc, char *argv[]) {
+template <int button> struct button_once {
+    std::function<void(void)> on_press;
+    bool pressed = false;
+
+    void check(int keys) {
+        if (keys & button) {
+            if (!pressed) {
+                pressed = true;
+                on_press();
+            }
+        } else
+            pressed = false;
+    }
+};
+
+int main() {
     // Initialize nitroFS before doing anything else
     NF_Set2D(0, 0);
     NF_Set2D(1, 0);
@@ -98,8 +115,8 @@ int main(int argc, char *argv[]) {
 
     Scene scene;
 
-    touchPosition touch = {0};
-    touchPosition refPos = {0};
+    touchPosition touch{0, 0, 0, 0, 0, 0};
+    touchPosition refPos{0, 0, 0, 0, 0, 0};
 
     consoleDebugInit(DebugDevice_NOCASH);
 
@@ -108,7 +125,15 @@ int main(int argc, char *argv[]) {
     // Caius Cosades' home: 20247 @ 0x0379f5bb
     morrowind_esm->fillROIndex();
     auto caius = morrowind_esm->getRecordAtOffset(0x0379f5bb);
-    scene.load_cell(*morrowind_esm, *caius);
+    // auto filter = [](const std::string &obj) {
+    //     return obj.find("bed") != std::string::npos;
+    // };
+    auto filter = std::nullopt;
+    scene.load_cell(*morrowind_esm, *caius, filter);
+
+    button_once<KEY_A> button_a{
+        [&scene]() { scene.show_bounding_boxes = !scene.show_bounding_boxes; }};
+    button_once<KEY_SELECT> button_select{NE_SwapScreens};
 
     auto speed = 0.05;
 
@@ -123,7 +148,7 @@ int main(int argc, char *argv[]) {
 
         // Start processing a new frame after the 2D elements have been updated.
 
-        printf("\x1b[0;0H\n\tHello World!");
+        // printf("\x1b[0;0H\n\tHello World!");
 
         scanKeys();
         uint32_t keys = keysHeld();
@@ -146,9 +171,6 @@ int main(int argc, char *argv[]) {
         if (keys & KEY_START)
             break;
 
-        if (keys & KEY_SELECT)
-            NE_SwapScreens();
-
         if (keys & KEY_RIGHT)
             NE_CameraMoveFree(scene.player->cam, 0, speed, 0);
         if (keys & KEY_LEFT)
@@ -161,6 +183,9 @@ int main(int argc, char *argv[]) {
             NE_CameraMoveFree(scene.player->cam, 0, 0, speed);
         if (keys & KEY_Y)
             NE_CameraMoveFree(scene.player->cam, 0, 0, -speed);
+
+        button_a.check(keys);
+        button_select.check(keys);
 
         // Refresh shadow OAM copy
         NF_SpriteOamSet(1);

@@ -11,7 +11,7 @@ struct Player {
 
     void use_camera() const;
 
-    inline vec3 camera_up() const {
+    inline EngineVec3 camera_up() const {
         return {
             f32tofloat(cam->matrix.m[1]),
             f32tofloat(cam->matrix.m[5]),
@@ -19,11 +19,27 @@ struct Player {
         };
     }
 
-    inline vec3 camera_right() const {
+    inline EngineVec3 camera_right() const {
         return {
             f32tofloat(cam->matrix.m[0]),
             f32tofloat(cam->matrix.m[4]),
             f32tofloat(cam->matrix.m[8]),
+        };
+    }
+
+    inline EngineVec3 camera_from() const {
+        return {
+            f32tofloat(cam->from[0]),
+            f32tofloat(cam->from[1]),
+            f32tofloat(cam->from[2]),
+        };
+    }
+
+    inline EngineVec3 camera_to() const {
+        return {
+            f32tofloat(cam->to[0]),
+            f32tofloat(cam->to[1]),
+            f32tofloat(cam->to[2]),
         };
     }
 

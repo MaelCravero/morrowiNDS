@@ -7,14 +7,19 @@
 #include "model.h"
 #include "vec3.h"
 
+struct Scene;
+
 struct Nif {
     Nif(std::string path) : path(path) {}
 
-    Nif &with_pos(float x, float y, float z);
-    Nif &with_rot(float x, float y, float z);
-
-    inline Nif &with_pos(vec3 v) { return with_pos(v.x, v.y, v.z); };
-    inline Nif &with_rot(vec3 v) { return with_rot(v.x, v.y, v.z); };
+    inline Nif &with_pos(ESMVec3 p) {
+        pos = p;
+        return *this;
+    }
+    inline Nif &with_rot(ESMRot3 r) {
+        rot = r;
+        return *this;
+    }
 
     std::string path;
 
@@ -31,5 +36,8 @@ struct Nif {
     float dim_y = 0;
     float dim_z = 0;
 
-    unsigned import(std::vector<std::unique_ptr<Model>> &v);
+    unsigned import(Scene &scene);
+
+    ESMVec3 pos;
+    ESMRot3 rot;
 };

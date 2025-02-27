@@ -4,16 +4,10 @@
 #include <NEMain.h>
 #include <NEModel.h>
 
-float Model::model_scale = 0.5;
-
-// Imported models seem to be 20% of the size they should be. Rendering
-// them bigger renders them poorly, so just scale down the world for
-// now.
-float Model::coord_ratio = 20.0 / model_scale;
-
 Model::Model() : model(NE_ModelCreate(NE_Static)), material(nullptr) {
     NE_ModelScale(model, model_scale, model_scale, model_scale);
 }
+
 Model::~Model() {
     NE_ModelDelete(model);
     if (material)
@@ -42,9 +36,11 @@ void Model::setTexture(const char *path) {
 
 void Model::draw() const { NE_ModelDraw(model); }
 
-void Model::setPos(float x, float y, float z) {
-    NE_ModelSetCoord(model, x / coord_ratio, y / coord_ratio, z / coord_ratio);
+void Model::setPos(EngineVec3 p) {
+    pos = p;
+    NE_ModelSetCoord(model, p.x, p.y, p.z);
 }
-void Model::setRot(float x, float y, float z) {
-    NE_ModelSetRot(model, x, y, z);
+void Model::setRot(EngineRot3 r) {
+    rot = r;
+    NE_ModelSetRot(model, *r.x, *r.y, *r.z);
 }
