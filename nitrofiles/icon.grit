@@ -1,2 +1,0 @@
-# 16 bit texture bitmap, set black as transparent
--gx -gb -gB16 -gT000000

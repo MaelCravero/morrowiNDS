@@ -1,7 +1,5 @@
 #include "common.h"
 
-#define MORROWIND_ESM MORROWIND_DATA_FILES "/Morrowind.esm"
-
 // https://en.uesp.net/morrow/tech/mw_esm.txt
 
 int NameEquals(char name[4], const char *str) {
@@ -23,8 +21,10 @@ typedef struct {
   ESMSubRecord subrecords[]; // TODO proper handling of subrecords
 } ESMRecord;
 
-int main(void) {
-  int fd = my_open(MORROWIND_ESM, O_RDONLY, 0);
+int main(int argc, char** argv) {
+  assert(argc > 1);
+
+  int fd = my_open(argv[1], O_RDONLY, 0);
 
   size_t file_size = get_file_size(fd);
 

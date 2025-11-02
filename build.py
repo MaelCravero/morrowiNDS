@@ -168,11 +168,26 @@ def process_nif(nif_path: Path) -> list[MeshMeta]:
         texture_name += ".dds"
 
         # TODO decimate
+        if len(obj.data.polygons) > 30:
+            modifier = obj.modifiers.new("DecimateMode", "DECIMATE")
+            modifier.use_collapse_triangulate = True
+            modifier.ratio = 0.3
+
+        obj_path = path.with_suffix(".obj")
 
         # Export the selected mesh to .obj
-        bpy.ops.wm.obj_export(
-            filepath=str(path.with_suffix(".obj")), export_selected_objects=True
-        )
+        # bpy.ops.wm.obj_export(
+        #     filepath=str(path.with_suffix(".obj")), export_selected_objects=True
+        # )
+
+        bpy.ops.wm.obj_export(filepath=str(obj_path), export_selected_objects=True)
+
+        # Remove unsupported "l" lines from resulting .obj
+        with open(obj_path, "r") as f:
+            lines = [l for l in f.readlines() if l[0] != "l"]
+
+        with open(obj_path, "w") as f:
+            f.writelines(lines)
 
         # Remove .mtl generated along with .obj
         path.with_suffix(".mtl").unlink(missing_ok=False)
@@ -260,7 +275,9 @@ arm9 = Arm9Binary(
 )
 arm9.generate_elf()
 
-nds = NdsRom(binaries=[arm9, nitrofs], game_title="MorrowiNDS")
+nds = NdsRom(
+    binaries=[arm9, nitrofs], nds_path="MorrowiNDS.nds", game_title="MorrowiNDS"
+)
 
 nds.generate_nds()
 nds.run_command_line_arguments()
