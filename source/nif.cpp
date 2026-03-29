@@ -9,19 +9,29 @@
 #include "model.h"
 #include "scene.h"
 
-unsigned Nif::import(Scene &scene, const std::string *name) {
-    unsigned nb_imported_meshes = 0;
-    std::ifstream input(path);
+namespace {
+    std::optional<std::ifstream> open_nif(std::filesystem::path path) {
+        std::ifstream input(path);
 
-    if (!input.is_open()) {
-        fprintf(stderr, "[ERROR] Cannot open nif file %s\n", path.c_str());
-        return 0;
+        if (!input.is_open()) {
+            fprintf(stderr, "[ERROR] Cannot open nif file %s\n", path.c_str());
+            return std::nullopt;
+        }
+        return input;
     }
 
-    input >> dim_x >> dim_y >> dim_z;
+}; // namespace
 
-    auto bb = std::make_shared<BoundingBox>(to_engine(pos), rot,
-                                            dim3{dim_x, dim_z, dim_y});
+unsigned Nif::import(Scene &scene, const std::string *name) {
+    unsigned nb_imported_meshes = 0;
+
+    auto input = open_nif(path);
+    if (!input.has_value())
+        return 0;
+
+    *input >> dim.x >> dim.y >> dim.z;
+
+    auto bb = std::make_shared<BoundingBox>(to_engine(pos), rot, dim);
 
     scene.bounding_boxes.push_back(bb);
 
@@ -31,7 +41,7 @@ unsigned Nif::import(Scene &scene, const std::string *name) {
 
     std::string mesh;
     std::string texture;
-    while (input >> std::quoted(mesh) >> std::quoted(texture)) {
+    while (*input >> std::quoted(mesh) >> std::quoted(texture)) {
         auto model = std::make_unique<Model>();
 
         model->setPos(to_engine(pos));
@@ -48,4 +58,12 @@ unsigned Nif::import(Scene &scene, const std::string *name) {
     }
 
     return nb_imported_meshes;
+}
+
+void Nif::load_dim() {
+    auto input = open_nif(path);
+    if (!input.has_value())
+        return;
+
+    *input >> dim.x >> dim.y >> dim.z;
 }

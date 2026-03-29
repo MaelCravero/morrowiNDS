@@ -50,22 +50,32 @@ Scene &Scene::load_cell(ESM &esm, const ESMRecord &r,
             continue;
         }
 
+#if 0
         if (object->get_icon()) {
             auto icon = fs::icon(*object->get_icon());
 
+            assert(object->get_model());
+            assert(object->get_name());
+
+            auto nif = Nif(fs::nif(*object->get_model()))
+                           .with_pos(ref.ref_position->pos);
+
+            nif.load_dim();
+
+            // Get dimension or fallback to a default size.
+            auto dim = nif.dim.x > 0 ? nif.dim : dim3{1, 1, 1};
+
             billboards.push_back(std::make_unique<BillBoard>(
-                icon, to_engine(ref.ref_position->pos), 0.5));
+                icon, to_engine(ref.ref_position->pos), dim));
 
             fprintf(stderr, " rendered as billboard.\n");
             nb_billboards++;
 
             continue;
         }
+#endif
 
         if (object->get_model()) {
-            ref.dump("ref");
-            object->dump();
-
             auto nif = Nif(fs::nif(*object->get_model()))
                            .with_pos(ref.ref_position->pos)
                            .with_rot(ref.ref_position->rot);
@@ -113,6 +123,8 @@ std::optional<EngineVec3> Scene::check_interactables() const {
     auto cam_pos = player->camera_from();
     auto cam = (player->camera_to() - player->camera_from()).normalize();
 
+    printf("\x1b[0;0H\n\t                                   ");
+
     for (float distance = 0.5; distance < 1.5; distance += 0.1) {
         for (auto &i : interactables) {
             if (i.bb->center_pos.distance_to(cam_pos) > 5)
@@ -128,7 +140,6 @@ std::optional<EngineVec3> Scene::check_interactables() const {
         }
     }
 
-    printf("\x1b[0;0H\n\t                                   ");
     return std::nullopt;
 }
 
@@ -148,11 +159,16 @@ void Scene::draw() const {
         b->draw(cam_right, cam_up);
     }
 
+    // static float distance = 0.5;
+#if 0
     auto pos = check_interactables();
     if (pos.has_value()) {
         // fprintf(stderr, "drawing at %s\n", pos->to_string().c_str());
         BillBoard(NE_Blue, *pos, 0.1).draw(cam_right, cam_up);
     }
+#endif
+
+    // distance = distance == 1.5 ? 0.5 : distance + 0.1;
 
     // BillBoard(NE_Red, player->camera_to(), 0.1).draw(cam_right, cam_up);
 

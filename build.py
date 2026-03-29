@@ -162,17 +162,28 @@ def process_nif(nif_path: Path) -> list[MeshMeta]:
         material = obj.material_slots[0].name
         texture = bpy.data.materials[material].mw.texture_slots[0]
 
+        if texture.texture_node.image is None:
+            continue
+
         texture_name = texture.texture_node.image.name
         if "." in texture_name:
             texture_name = texture_name.split(".")[0]
         texture_name += ".dds"
 
-        # TODO decimate
+        if len(obj.data.polygons) > 30:
+            modifier = obj.modifiers.new("DecimateMode", "DECIMATE")
+            modifier.use_collapse_triangulate = True
+            modifier.ratio = 0.3
 
+        obj_path = path.with_suffix(".obj")
         # Export the selected mesh to .obj
-        bpy.ops.wm.obj_export(
-            filepath=str(path.with_suffix(".obj")), export_selected_objects=True
-        )
+        bpy.ops.wm.obj_export(filepath=str(obj_path), export_selected_objects=True)
+
+        with open(obj_path, "r") as f:
+            lines = [l for l in f.readlines() if l[0] != "l"]
+
+        with open(obj_path, "w") as f:
+            f.writelines(lines)
 
         # Remove .mtl generated along with .obj
         path.with_suffix(".mtl").unlink(missing_ok=False)

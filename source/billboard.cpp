@@ -1,10 +1,11 @@
 #include "billboard.h"
 
 // TODO resize billboards to be the same size as the mesh they replace.
-BillBoard::BillBoard(std::string texture_path, EngineVec3 pos, float size)
-    : material(NE_MaterialCreate()), center_pos(pos), size(size), color() {
+BillBoard::BillBoard(std::string texture_path, EngineVec3 pos, dim3 dim)
+    : material(NE_MaterialCreate()), center_pos(pos), size(dim.average()),
+      color() {
     // Pos is the bottom center of the asset. Set correct center.
-    center_pos.y += size / 2;
+    // center_pos.y += dim.y / 2;
 
     if (NE_MaterialTexLoadGRF(material, nullptr,
                               (NE_TextureFlags)(NE_TEXGEN_TEXCOORD |
@@ -17,12 +18,15 @@ BillBoard::BillBoard(std::string texture_path, EngineVec3 pos, float size)
 BillBoard::BillBoard(uint32_t color, EngineVec3 pos, float size)
     : material(NE_MaterialCreate()), center_pos(pos), size(size), color(color) {
     // Pos is the bottom center of the asset. Set correct center.
-    center_pos.y += size / 2;
+    // center_pos.y += size / 2;
 }
 
 void BillBoard::draw(EngineVec3 right, EngineVec3 up) {
     // http://www.opengl-tutorial.org/intermediate-tutorials/billboards-particles/billboards/
 
+    // TODO handle rotations? on one axis should be ok
+    // Or keep it simble?
+    // Arbitrary wheter to use dim.x or dim.z for width.
     vec3 tl = center_pos + right * -0.5 * size + up * 0.5 * size;
     vec3 tr = center_pos + right * 0.5 * size + up * 0.5 * size;
     vec3 br = center_pos + right * 0.5 * size + up * -0.5 * size;

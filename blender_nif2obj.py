@@ -31,7 +31,7 @@ class NifConvertor:
         else:
             f = 4
 
-        while (dim_x / f < 8 or dim_y / f < 8):
+        while dim_x / f < 8 or dim_y / f < 8:
             f /= 2
 
         return f
@@ -42,11 +42,12 @@ class NifConvertor:
         # Get texture dims
         res = subprocess.run(
             ["convert", tx_input, "-print", "%w %h\n", "/dev/null"],
-            capture_output=True, check=True
+            capture_output=True,
+            check=True,
         )
 
         dims = res.stdout.decode().split(" ")
-        assert (len(dims) == 2)
+        assert len(dims) == 2
 
         dim_x = int(dims[0])
         dim_y = int(dims[1])
@@ -55,9 +56,17 @@ class NifConvertor:
         # Convert to PNG and resize.
         tx_convert = os.path.join(self.output_dir, "convert.png")
         res = subprocess.run(
-            ["convert", tx_input, "-resize", str(target_size),
-                "-print", "%w %h\n", tx_convert],
-            capture_output=True, check=True
+            [
+                "convert",
+                tx_input,
+                "-resize",
+                str(target_size),
+                "-print",
+                "%w %h\n",
+                tx_convert,
+            ],
+            capture_output=True,
+            check=True,
         )
 
         new_dims = res.stdout.decode().split(" ")
@@ -66,15 +75,21 @@ class NifConvertor:
         if self.debug:
             tx_png = os.path.join(self.textures_dir, texture_name + ".png")
             res = subprocess.run(
-                ["convert", tx_input, "-resize", "64", tx_png],
-                capture_output=True
+                ["convert", tx_input, "-resize", "64", tx_png], capture_output=True
             )
 
         # Convert to DS format.
         tx_output = os.path.join(self.textures_dir, texture_name)
-        res = subprocess.run(["/opt/blocksds/core/tools/grit/grit",
-                              tx_convert,
-                              "-ftb", "-fh!", "-W1", "-o" + tx_output])
+        res = subprocess.run(
+            [
+                "/opt/blocksds/core/tools/grit/grit",
+                tx_convert,
+                "-ftb",
+                "-fh!",
+                "-W1",
+                "-o" + tx_output,
+            ]
+        )
 
         # Remove temporary conversion file
         if not self.debug:
@@ -85,20 +100,14 @@ class NifConvertor:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Convert to OBJ")
-    parser.add_argument(
-        "-in",
-        "--input-path",
-        help="Path to the file to convert")
-    parser.add_argument(
-        "-out",
-        "--output-dir",
-        help="Path to the output dir")
+    parser.add_argument("-in", "--input-path", help="Path to the file to convert")
+    parser.add_argument("-out", "--output-dir", help="Path to the output dir")
 
     argv = sys.argv
     if "--" not in argv:
         argv = []
     else:
-        argv = argv[argv.index("--") + 1:]
+        argv = argv[argv.index("--") + 1 :]
 
     args = parser.parse_args(argv)
 
@@ -126,7 +135,7 @@ if __name__ == "__main__":
 
     with open(metadata, "w") as metadata_file:
         for obj in selection:
-            if (obj.type != 'MESH'):
+            if obj.type != "MESH":
                 continue
 
             obj.select_set(True)
@@ -150,7 +159,7 @@ if __name__ == "__main__":
                     obj.select_set(False)
                     continue
             elif len(obj.data.polygons) > 30:
-                modifier = obj.modifiers.new(MODIFIER_NAME, 'DECIMATE')
+                modifier = obj.modifiers.new(MODIFIER_NAME, "DECIMATE")
                 modifier.use_collapse_triangulate = True
                 modifier.ratio = 0.4
 
@@ -172,16 +181,22 @@ if __name__ == "__main__":
 
             with open(obj_path, "w") as f:
                 for line in lines:
-                    if line[0] != 'l':
+                    if line[0] != "l":
                         f.write(line)
 
             res = subprocess.run(
-                ["python3",
-                 "/opt/blocksds/external/nitro-engine/tools/obj2dl/obj2dl.py",
-                 "--input",
-                 obj_path,
-                 "--output", dsm_path, "--texture", new_dims[0], new_dims[1]],
-                check=False
+                [
+                    "python3",
+                    "/opt/blocksds/external/nitro-engine/tools/obj2dl/obj2dl.py",
+                    "--input",
+                    obj_path,
+                    "--output",
+                    dsm_path,
+                    "--texture",
+                    new_dims[0],
+                    new_dims[1],
+                ],
+                check=False,
             )
 
             mtl_path = os.path.join(meshes_dir, name + ".mtl")

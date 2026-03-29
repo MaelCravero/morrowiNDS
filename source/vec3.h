@@ -10,6 +10,7 @@ struct dim3 {
     float y;
     float z;
     dim3 operator*(float f) const { return {f * x, f * y, f * z}; }
+    float average() const { return (x + y + z) / 3; }
 };
 
 /// The ESM data and engine use different coordinate systems. Specialize and

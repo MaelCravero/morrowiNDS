@@ -23,21 +23,11 @@ struct Nif {
 
     std::string path;
 
-    float pos_x = 0;
-    float pos_y = 0;
-    float pos_z = 0;
-
-    float rot_x = 0;
-    float rot_y = 0;
-    float rot_z = 0;
-
-    // Bounding box dimensions.
-    float dim_x = 0;
-    float dim_y = 0;
-    float dim_z = 0;
-
     unsigned import(Scene &scene, const std::string *name = nullptr);
+    void load_dim();
 
     ESMVec3 pos;
     ESMRot3 rot;
+    // Bounding box dimensions.
+    dim3 dim;
 };
